@@ -75,11 +75,11 @@ The setup process will install:
 <summary>Modern CLI tools:</summary>
 
 * Shell: [atuin](https://atuin.sh/) (Ctrl-R history search), [bat](https://github.com/sharkdp/bat), [eza](https://eza.rocks/) (`ll`, `lt`), [fd](https://github.com/sharkdp/fd), [fzf](https://github.com/junegunn/fzf), [ripgrep](https://github.com/BurntSushi/ripgrep), [starship](https://starship.rs/) prompt, [tlrc](https://github.com/tldr-pages/tlrc) (`tldr`), [tmux](https://github.com/tmux/tmux), [zoxide](https://github.com/ajeetdsouza/zoxide) (`z <folder>`)
-* Git: [delta](https://github.com/dandavison/delta) as git's pager, [difftastic](https://difftastic.wilfred.me.uk/), [gh](https://cli.github.com/), [gitleaks](https://github.com/gitleaks/gitleaks), [lazygit](https://github.com/jesseduffield/lazygit) (`lg`), [act](https://github.com/nektos/act) and [actionlint](https://github.com/rhysd/actionlint) for GitHub Actions
+* Git: [delta](https://github.com/dandavison/delta) as git's pager, [difftastic](https://difftastic.wilfred.me.uk/), [gh](https://cli.github.com/), [gitleaks](https://github.com/gitleaks/gitleaks), [lazygit](https://github.com/jesseduffield/lazygit) (`lg`), [act](https://github.com/nektos/act) and [actionlint](https://github.com/rhysd/actionlint) for GitHub Actions, [git-filter-repo](https://github.com/newren/git-filter-repo) (remove a leaked secret from history) and [git-lfs](https://git-lfs.com/) (run `git lfs install` once)
 * Data and HTTP: [duckdb](https://duckdb.org/), [jq](https://jqlang.github.io/jq/), [yq](https://github.com/mikefarah/yq), [visidata](https://www.visidata.org/), [pgcli](https://www.pgcli.com/), [hurl](https://hurl.dev/), [xh](https://github.com/ducaale/xh), [datasette](https://datasette.io/) and [sqlite-utils](https://sqlite-utils.datasette.io/)
-* Workflow: [hyperfine](https://github.com/sharkdp/hyperfine), [just](https://just.systems/), [watchexec](https://watchexec.github.io/), [shellcheck](https://www.shellcheck.net/)
-* Containers and cloud: [lazydocker](https://github.com/jesseduffield/lazydocker), [k9s](https://k9scli.io/), AWS, Azure and Google Cloud CLIs, [tfenv](https://github.com/tfutils/tfenv)
-* System: [btop](https://github.com/aristocratos/btop), [dust](https://github.com/bootandy/dust), ffmpeg, exiftool, poppler
+* Workflow: [hyperfine](https://github.com/sharkdp/hyperfine), [just](https://just.systems/), [watchexec](https://watchexec.github.io/), [shellcheck](https://www.shellcheck.net/), [caddy](https://caddyserver.com/) (local reverse proxy), [gum](https://github.com/charmbracelet/gum) (prompts for shell scripts)
+* Containers and cloud: [lazydocker](https://github.com/jesseduffield/lazydocker), [k9s](https://k9scli.io/) with kubectl, AWS, Azure and Google Cloud CLIs, [tfenv](https://github.com/tfutils/tfenv)
+* System: [btop](https://github.com/aristocratos/btop), [dust](https://github.com/bootandy/dust), ffmpeg, exiftool, poppler, [qpdf](https://qpdf.sourceforge.io/) (PDFs), [tesseract](https://github.com/tesseract-ocr/tesseract) (OCR), [rclone](https://rclone.org/) (cloud storage sync), [trash](https://github.com/ali-rantakari/trash) (undoable delete), `watch`
 * AI and local services: [llm](https://llm.datasette.io/), [ollama](https://ollama.com/), [dagu](https://github.com/dagu-org/dagu)
 
 See [`swag/brews`](swag/brews) for the full, commented list.
@@ -152,10 +152,12 @@ Find App Store ids with `mas search <name>`.
 <details>
 <summary>Development</summary>
 
-* [Visual Studio Code](https://code.visualstudio.com/), [GitHub Desktop](https://desktop.github.com/), [Docker Desktop](https://www.docker.com/products/docker-desktop/), [DBeaver](https://dbeaver.io/) and [Postman](https://www.postman.com/)
+* [Visual Studio Code](https://code.visualstudio.com/), [GitHub Desktop](https://desktop.github.com/), [Docker Desktop](https://www.docker.com/products/docker-desktop/) and [OrbStack](https://orbstack.dev/) (a lighter alternative), [DBeaver](https://dbeaver.io/) and [Postman](https://www.postman.com/)
 * [Claude](https://claude.ai/download) and [LM Studio](https://lmstudio.ai/)
 * [HTTP Toolkit](https://httptoolkit.com/) to intercept and debug HTTP traffic
 * [espanso](https://espanso.org/) text expander
+* [1Password CLI](https://developer.1password.com/docs/cli/) (`op`) to load API keys from 1Password
+* [Shottr](https://shottr.cc/) for screenshots with annotation and OCR
 * [UTM](https://mac.getutm.app/) for virtual machines
 * Android platform tools (adb, fastboot) and [OpenMTP](https://openmtp.ganeshrvel.com/) for Android file transfer
 * AWS (brew), [Azure](https://learn.microsoft.com/cli/azure/) and [Google Cloud](https://cloud.google.com/sdk) CLIs

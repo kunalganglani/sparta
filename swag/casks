@@ -41,3 +41,6 @@ espanso::Espanso         # text expander (config in swag/config/espanso)
 gcloud-cli               # Google Cloud SDK
 http-toolkit::HTTP Toolkit
 lm-studio::LM Studio
+1password-cli            # op: load API keys from 1Password into commands
+orbstack::OrbStack       # lighter Docker Desktop alternative (both can stay installed)
+shottr::Shottr           # screenshots with annotation and OCR

@@ -27,6 +27,8 @@ gh
 git-delta       # delta: git's pager (see swag/dotfiles/gitconfig)
 gitleaks        # find secrets before you push them
 lazygit         # lg: git in the terminal
+git-filter-repo # remove a leaked secret from git history
+git-lfs         # large files in git (run `git lfs install` once)
 
 # --- Data, databases and HTTP
 duckdb
@@ -52,10 +54,13 @@ hyperfine       # benchmark commands
 just            # project command runner (justfile)
 shellcheck      # lint shell scripts, including this repo's
 watchexec       # re-run a command when files change
+caddy           # local reverse proxy: names instead of port numbers
+gum             # menus and prompts for shell scripts
 
 # --- Containers and cloud
 awscli
 k9s             # Kubernetes in the terminal
+kubernetes-cli  # kubectl: k9s needs it to reach a cluster
 lazydocker      # Docker in the terminal
 tfenv           # Terraform versions (Terraform isn't in homebrew-core any more)
 
@@ -67,6 +72,11 @@ ffmpeg
 fping
 p7zip
 poppler         # pdftotext and friends
+qpdf            # merge, split and unlock PDFs
+rclone          # copy files to and from Google Drive and other clouds
+tesseract       # OCR: scanned documents to searchable text
+trash           # move files to the Bin instead of rm (undoable)
+watch           # re-run a command every few seconds
 
 # --- AI and local services
 dagu            # local job scheduler with a web UI
