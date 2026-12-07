@@ -1,0 +1,9 @@
+# Run logs (./slay 2>&1 | tee slay.log)
+*.log
+
+# Secrets never belong in this repo: they live in ~/.secrets on your Mac.
+.secrets
+.env
+.env.*
+
+.DS_Store
