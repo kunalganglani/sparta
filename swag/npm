@@ -16,3 +16,5 @@ yarn::yarn
 spoof::spoof
 fkill::fkill
 playwright::playwright
+@anthropic-ai/claude-code::claude
+firebase-tools::firebase

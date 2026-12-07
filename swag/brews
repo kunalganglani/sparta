@@ -1,3 +1,7 @@
+# Homebrew formulae, one per line. Blank lines and "# …" comments are skipped.
+# See what's missing without installing anything: ./slay --check
+
+# --- Originals
 asciinema
 git
 tig
@@ -7,3 +11,69 @@ hub
 hugo
 yarn
 rbenv
+
+# --- Shell
+atuin           # Ctrl-R history search (zsh)
+bat             # cat with syntax highlighting
+eza             # ls with git status: ll, lt
+fd              # find, but fast and simple
+fzf             # fuzzy finder: Ctrl-T files, Alt-C folders
+ripgrep         # rg: grep, but fast
+starship        # prompt
+tlrc            # tldr: short examples for any command
+tmux
+zoxide          # z <folder>: jump to folders you use
+
+# --- Git and GitHub
+act             # run GitHub Actions locally
+actionlint      # lint GitHub Actions workflows
+difftastic      # difft: diffs by syntax, not lines (git dft)
+gh
+git-delta       # delta: git's pager (see swag/dotfiles/gitconfig)
+gitleaks        # find secrets before you push them
+lazygit         # lg: git in the terminal
+
+# --- Data, databases and HTTP
+duckdb
+hurl            # HTTP requests from plain-text files
+jq
+mysql-client
+pgcli
+visidata        # vd: spreadsheets in the terminal
+xh              # friendly curl
+yq
+
+# --- Languages and runtimes
+go
+maven
+mise            # installed, but NOT activated: it fights nvm over Node
+nvm             # Node versions (slay installs Node $NODE_VERSION, default 20)
+openjdk@21
+pipx            # Python CLI tools (see swag/pipx)
+uv              # Python projects and versions
+
+# --- Dev workflow
+hyperfine       # benchmark commands
+just            # project command runner (justfile)
+shellcheck      # lint shell scripts, including this repo's
+watchexec       # re-run a command when files change
+
+# --- Containers and cloud
+awscli
+k9s             # Kubernetes in the terminal
+lazydocker      # Docker in the terminal
+tfenv           # Terraform versions (Terraform isn't in homebrew-core any more)
+
+# --- System, files and media
+btop            # top, but readable
+dust            # du, but readable
+exiftool
+ffmpeg
+fping
+p7zip
+poppler         # pdftotext and friends
+
+# --- AI and local services
+dagu            # local job scheduler with a web UI
+llm             # LLMs from the command line
+ollama          # run models locally
