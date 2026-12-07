@@ -1,0 +1,9 @@
+# espanso settings. slay links this to
+# ~/Library/Application Support/espanso/config/default.yml
+# Docs: https://espanso.org/docs/configuration/basics/
+
+# No toggle key, so expansion never gets switched off by accident.
+toggle_key: OFF
+
+# No pop-up every time espanso starts or reloads.
+show_notifications: false

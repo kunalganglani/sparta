@@ -1,0 +1,14 @@
+# sparta: global git ignore. slay links it to ~/.config/git/ignore, which git
+# reads in every repo. Files no repo should ever commit by accident.
+
+# macOS
+.DS_Store
+._*
+
+# Local secrets. For the rare repo that really commits one: git add -f
+.env
+.env.local
+.secrets
+
+# Per-machine agent settings
+**/.claude/settings.local.json
