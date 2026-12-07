@@ -153,7 +153,7 @@ Find App Store ids with `mas search <name>`.
 <summary>Development</summary>
 
 * [Visual Studio Code](https://code.visualstudio.com/), [GitHub Desktop](https://desktop.github.com/), [Docker Desktop](https://www.docker.com/products/docker-desktop/) and [OrbStack](https://orbstack.dev/) (a lighter alternative), [DBeaver](https://dbeaver.io/) and [Postman](https://www.postman.com/)
-* [Claude](https://claude.ai/download) and [LM Studio](https://lmstudio.ai/)
+* [Claude](https://claude.ai/download) (app, plus Claude Code from npm), [Google Antigravity](https://antigravity.google/) and [LM Studio](https://lmstudio.ai/)
 * [HTTP Toolkit](https://httptoolkit.com/) to intercept and debug HTTP traffic
 * [espanso](https://espanso.org/) text expander
 * [1Password CLI](https://developer.1password.com/docs/cli/) (`op`) to load API keys from 1Password

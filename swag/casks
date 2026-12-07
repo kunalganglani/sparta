@@ -37,6 +37,7 @@ zoom
 android-platform-tools   # adb, fastboot
 azure-cli
 claude::Claude
+antigravity::Antigravity   # Google Antigravity: agent-first IDE
 espanso::Espanso         # text expander (config in swag/config/espanso)
 gcloud-cli               # Google Cloud SDK
 http-toolkit::HTTP Toolkit
