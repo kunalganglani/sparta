@@ -2,15 +2,10 @@
 # See what's missing without installing anything: ./slay --check
 
 # --- Originals
-asciinema
 git
-tig
 mas
 wget
-hub
-hugo
 yarn
-rbenv
 
 # --- Shell
 atuin           # Ctrl-R history search (zsh)

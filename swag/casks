@@ -4,15 +4,6 @@
 
 1password
 anydesk
-aerial
-avast-security
-alfred
-brave-browser::Brave Browser
-betterzip
-blisk
-charles
-caffeine
-dash
 dbeaver-community::DBeaver
 docker-desktop::Docker
 discord
@@ -21,12 +12,8 @@ firefox
 figma
 github
 google-chrome::Google Chrome
-google-drive
-grammarly-desktop
-imageoptim
 loom
 libreoffice
-mongodb-compass::MongoDb Compass
 microsoft-excel
 microsoft-teams
 microsoft-word
@@ -34,20 +21,16 @@ notion
 openmtp
 obs
 postman
-proxyman
 rocket
 rectangle
-sketch
 spotify
 teamviewer
 tor-browser
 utm
-vagrant
 vlc
 visual-studio-code::Visual Studio Code
 whatsapp
 webex
-webex-meetings
 zoom
 
 # --- Dev tools

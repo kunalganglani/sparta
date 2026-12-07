@@ -46,5 +46,17 @@ if [[ -o interactive ]]; then
   command -v eza >/dev/null && alias ll='eza -la --git' lt='eza --tree --level=2'
   command -v lazygit >/dev/null && alias lg='lazygit'
   export BAT_THEME="ansi"   # also colours delta, git's pager
+
+  # awake [3h | 45m | 600]: keep the Mac awake with caffeinate; no argument = until Ctrl-C.
+  # Locking the screen is fine; closing the lid on battery still sleeps.
+  awake() {
+    local n unit
+    if [ -z "${1:-}" ]; then caffeinate -dims; return; fi
+    n=${1%[hms]}; unit=${1#"$n"}
+    case "$n" in ''|*[!0-9]*) echo "usage: awake [3h | 45m | 600]  (no argument: until Ctrl-C)" >&2; return 1 ;; esac
+    case "$unit" in h) n=$((n * 3600)) ;; m) n=$((n * 60)) ;; esac
+    echo "Keeping the Mac awake for $1. Ctrl-C to stop."
+    caffeinate -dims -t "$n"
+  }
 fi
 unset _sparta_gcloud

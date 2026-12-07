@@ -66,7 +66,6 @@ The setup process will install:
 <summary>Package Managers:</summary>
 
 * [NVM](https://github.com/nvm-sh/nvm/) (from Homebrew) for managing and installing multiple versions of [Node.js](http://nodejs.org/) and [npm](https://www.npmjs.org/). slay installs Node 20 as the default unless you already have one; pick another with `NODE_VERSION=22 ./slay`.
-* [Rbenv](https://github.com/sstephenson/rbenv) for managing versions of Ruby
 * [Yarn](https://yarnpkg.com/en/) for managing JavaScript packages
 * [uv](https://docs.astral.sh/uv/) for Python projects and versions, and [pipx](https://pipx.pypa.io/) for Python CLI tools (see [`swag/pipx`](swag/pipx))
 * [mise](https://mise.jdx.dev/) is installed but **not** activated in the shell: it fights nvm over Node. Use it per command, e.g. `mise exec python@3.12 -- python`.
@@ -94,6 +93,7 @@ slay adds one small block to `~/.zshrc` and `~/.bashrc`, between `# >>> sparta >
 * Homebrew and nvm on PATH, plus `~/.local/bin` (pipx, uv) and `psql`
 * fzf (Ctrl-T files, Alt-C folders), zoxide (`z`), starship, and atuin on Ctrl-R in zsh (bash keeps fzf's Ctrl-R)
 * `ll` and `lt` (eza), `lg` (lazygit), `BAT_THEME=ansi`
+* `awake [3h | 45m | 600]`: keep the Mac awake with `caffeinate` (no argument: until Ctrl-C). Locking the screen is fine; closing the lid on battery still sleeps.
 * Google Cloud SDK path and completion
 * `~/.secrets`, for your API keys (see below)
 </details>
@@ -128,91 +128,68 @@ slay links these into place. If you already have a file there, it asks whether t
 </details>
 
 <details>
-<summary>CLI Tools & Utilities:</summary>
+<summary>More CLI tools:</summary>
 
-* [asciinema](https://asciinema.org/) for recording terminal sessions
-* [Gulp](https://gulpjs.com/) the streaming build system
-* [Hotel](https://github.com/typicode/hotel), a simple process manager for developers
-* [Hub](http://hub.github.com/) for interacting with the GitHub API
-* [hugo](https://gohugo.io/), an open-source static site generator
-* [ImageMagick](http://www.imagemagick.org/) to create, edit, compose, or convert bitmap images
-* [mas](https://github.com/mas-cli/mas) Mac App Store command line interface
-* [Tig](https://github.com/jonas/tig) text-mode interface for git
-* [Vagrant](https://www.vagrantup.com/) for development environments
+* [mas](https://github.com/mas-cli/mas), the Mac App Store from the command line (slay uses it for [`swag/apps`](swag/apps))
+* [wget](https://www.gnu.org/software/wget/) for downloads
+* npm globals ([`swag/npm`](swag/npm)): [eslint](https://eslint.org/), [Playwright](https://playwright.dev/), [Chromatic](https://www.chromatic.com/), [live-server](https://github.com/tapio/live-server), [webpack-bundle-size-analyzer](https://github.com/robertknight/webpack-bundle-size-analyzer), [fast-cli](https://github.com/sindresorhus/fast-cli) (speed test), [spoof](https://github.com/feross/spoof) (MAC address), [parrotsay](https://github.com/matheuss/parrotsay), Claude Code and the Firebase CLI
+* pipx ([`swag/pipx`](swag/pipx)): datasette, sqlite-utils and [sherlock](https://github.com/sherlock-project/sherlock) (find a username across social sites)
 </details>
 
 ### Apps
-# Search apps here https://theappstore.org/search.php?search=rectangle&platform=macSoftware for app name and id
+Find App Store ids with `mas search <name>`.
 <details>
-<summary>Productivity</summary>
+<summary>Productivity and office</summary>
 
-* [Airmail](http://airmailapp.com/) for a better mail client.
-* [Alfred](https://www.alfredapp.com/) for increased productivity and efficiency with macOS.
-* [Fantastical](https://flexibits.com/fantastical) for a better calendar.
-* [Things](https://culturedcode.com/things/) for getting things done.
+* [Notion](https://www.notion.so/) for notes and docs.
+* [Microsoft Word, Excel and Teams](https://www.microsoft.com/microsoft-365) and [LibreOffice](https://www.libreoffice.org/).
+* [Numbers](https://www.apple.com/numbers/) (App Store) for spreadsheets.
+* [OneNote](https://www.onenote.com/) (App Store).
+* [Rectangle](https://rectangleapp.com/) for window management.
+* [Maccy](https://maccy.app/) clipboard history.
 </details>
 
 <details>
 <summary>Development</summary>
 
-* [Claude](https://claude.ai/download), [LM Studio](https://lmstudio.ai/) and [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+* [Visual Studio Code](https://code.visualstudio.com/), [GitHub Desktop](https://desktop.github.com/), [Docker Desktop](https://www.docker.com/products/docker-desktop/), [DBeaver](https://dbeaver.io/) and [Postman](https://www.postman.com/)
+* [Claude](https://claude.ai/download) and [LM Studio](https://lmstudio.ai/)
 * [HTTP Toolkit](https://httptoolkit.com/) to intercept and debug HTTP traffic
 * [espanso](https://espanso.org/) text expander
-* [Dash](https://kapeli.com/dash) offline access to API documentation sets
-* [ForkLift](https://www.binarynights.com/forklift/) FTP client
-* [Hyper](https://hyper.is/) for an alternative terminal.
-* [ImageOptim](https://imageoptim.com/mac) for image optimization.
-* [iTerm](https://www.iterm2.com/) for a better terminal.
-* [Kaleidoscope](https://www.kaleidoscopeapp.com/) for a better diff tool.
-* [Virtual Box](https://www.virtualbox.org/) powerful virtualization tool
-* [Visual Studio Code](https://code.visualstudio.com/) IDE
+* [UTM](https://mac.getutm.app/) for virtual machines
+* Android platform tools (adb, fastboot) and [OpenMTP](https://openmtp.ganeshrvel.com/) for Android file transfer
+* AWS (brew), [Azure](https://learn.microsoft.com/cli/azure/) and [Google Cloud](https://cloud.google.com/sdk) CLIs
 </details>
 
 <details>
-<summary>Design</summary>
+<summary>Design and media</summary>
 
-* [Affinity Designer](https://affinity.serif.com/en-us/designer/)
-* [Affinity Photo](https://affinity.serif.com/en-us/photo/)
-* [Sip](http://sipapp.io/) collect, organize & share your colors
-* [Sketch](https://www.sketchapp.com/) for design.
+* [Figma](https://www.figma.com/) for design.
+* [Loom](https://www.loom.com/) and [OBS](https://obsproject.com/) for screen recording.
+* [VLC](http://www.videolan.org/) for a better media player.
+* [Spotify](https://www.spotify.com/) for music.
 </details>
 
 <details>
 <summary>Communication</summary>
 
-* [Bear](http://www.bear-writer.com/) for writing and previewing markdown.
-* [Skype](https://www.skype.com/en/) for free calls to friends and family.
-* [Slack](https://slack.com/) where work happens.
-* [Ulysses](https://ulyssesapp.com/) for long-form writing.
+* [Slack](https://slack.com/) (App Store), [Discord](https://discord.com/), [WhatsApp](https://www.whatsapp.com/download)
+* [Zoom](https://zoom.us/), [Microsoft Teams](https://www.microsoft.com/microsoft-teams) and [Webex](https://www.webex.com/)
+* [AnyDesk](https://anydesk.com/) and [TeamViewer](https://www.teamviewer.com/) for remote support
 </details>
 
 <details>
 <summary>Utilities</summary>
 
 * [1Password](https://1password.com/) for password management.
-* [Dropbox](https://www.dropbox.com) for cloud file storage.
-* [Divvy](http://mizage.com/divvy/) for better window management.
-* [Encrypto](https://macpaw.com/encrypto) for securing files.
-* [ExpressVPN](https://www.expressvpn.com/) for privacy.
-* [HyperDock](https://bahoom.com/hyperdock/)
-* [Karabiner](https://pqrs.org/osx/karabiner/) for keyboard mapping.
-* [Renamer](https://renamer.com/) for easy file renaming.
-</details>
-
-<details>
-<summary>Miscellaneous</summary>
-
-* [Gifox](https://gifox.io/) for GIF making.
+* [AppCleaner](https://freemacsoft.net/appcleaner/) and [The Unarchiver](https://theunarchiver.com/) (App Store).
 * [Rocket](http://matthewpalmer.net/rocket/) for Slack-like emojis.
-* [Spotify](https://www.spotify.com/) for music.
-* [VLC](http://www.videolan.org/) for a better media player.
+* `awake` (a shell function, not an app) keeps the Mac awake with the built-in `caffeinate`: `awake 3h`.
 </details>
 
 <details>
 <summary>Browsers</summary>
 
-* [Blisk](https://blisk.io/) for cross-device web development.
-* [Brave](https://brave.com/) for web browsing without ads.
 * [Chrome](https://www.google.com/chrome/browser/desktop/) for fast and free web browsing.
 * [Firefox](https://www.mozilla.org/en-US/firefox/new/) for web browsing and testing.
 * [TorBrowser](https://www.torproject.org/projects/torbrowser.html.en) for super secret web browsing.
