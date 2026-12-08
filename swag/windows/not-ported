@@ -6,7 +6,6 @@
 
 # --- Built into Windows
 brew/mas         # built in: winget's msstore source installs Store apps (see swag/windows/msstore)
-cask/maccy       # built in: clipboard history on Win+V (bootstrap.ps1 offers to turn it on)
 cask/rocket      # built in: the emoji panel on Win+. (Win+period)
 cask/openmtp     # built in: File Explorer opens Android phones over MTP
 brew/fping       # built in: Test-Connection -TargetName host1, host2 in PowerShell 7; fping itself in WSL

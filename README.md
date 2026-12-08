@@ -322,7 +322,7 @@ A few swaps worth knowing:
 | On the Mac | On Windows |
 | --- | --- |
 | Rectangle | PowerToys FancyZones, plus Snap (built in) |
-| Maccy | clipboard history on Win+V (built in) |
+| Maccy | Ditto (Ctrl+\`; turn on "Start Ditto on system startup" in its Options once), plus Win+V (built in) |
 | Shottr | ShareX |
 | The Unarchiver | NanaZip |
 | AppCleaner | Bulk Crap Uninstaller |

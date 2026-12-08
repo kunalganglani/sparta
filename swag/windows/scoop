@@ -79,6 +79,7 @@ main/rclone                   # mac: brew/rclone
 main/tesseract                # mac: brew/tesseract
 main/recycle-bin              # mac: brew/trash (the profile's `trash` runs it)
 extras/viddy                  # mac: brew/watch (the profile's `watch` runs it; x64 only)
+extras/ditto                  # mac: cask/maccy (clipboard manager, Ctrl+` opens it; keeps its history across updates; x64 only)
 
 # --- AI and local services
 dagu/dagu                     # mac: brew/dagu (start it at login with Task Scheduler)
