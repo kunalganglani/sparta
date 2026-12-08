@@ -1,6 +1,7 @@
 "$schema" = "https://starship.rs/config-schema.json"
 
-# Starship prompt. slay links this to ~/.config/starship.toml.
+# Starship prompt. slay (bootstrap.ps1 on Windows) links this to
+# ~/.config/starship.toml.
 # Starship's defaults are good; this file only changes what matters.
 # Docs: https://starship.rs/config/
 

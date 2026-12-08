@@ -1,7 +1,7 @@
 # 🐝 Sparta <a href="https://www.patreon.com/kunalganglani"><img src="https://c5.patreon.com/external/logo/become_a_patron_button@2x.png" width="100"></a>
 
 ![Let's get in formation](assets/formation.gif)
-> Formation is a shell script to set up a macOS laptop for design and development.
+> Formation is a shell script to set up a macOS laptop for design and development. On Windows, see [Windows](#windows).
 
 It can be run multiple times on the same machine safely. It installs, upgrades, or skips packages based on what is already installed on the machine, and it only adds its shell and git lines once.
 
@@ -121,7 +121,7 @@ It also links [`swag/dotfiles/gitignore`](swag/dotfiles/gitignore) as your globa
 <summary>Tool configs:</summary>
 
 * [starship](swag/config/starship.toml): defaults, a longer timeout, and the gcloud module off (it prints your Google account email in every prompt)
-* [atuin](swag/config/atuin/config.toml): history stays on this Mac, and lines that export tokens, keys or passwords are never saved
+* [atuin](swag/config/atuin/config.toml): history stays on this computer, and lines that export tokens, keys or passwords are never saved
 * [espanso](swag/config/espanso): settings plus a few date and time snippets. Keep personal snippets in `match/personal.yml` on your Mac, outside this repo.
 
 slay links these into place. If you already have a file there, it asks whether to skip, overwrite or back it up.
@@ -259,6 +259,130 @@ API keys and tokens go in `~/.secrets`, never in this repo or in `~/.zshrc`. sla
 
 ## Already set up by hand?
 If your `~/.zshrc` or `~/.bashrc` already starts fzf, zoxide, atuin, starship or nvm, or sets `GIT_PAGER=delta`, delete those lines once slay has added its block. Loading things twice works, but it makes new shells slower. Move any `export SOME_TOKEN=…` lines into `~/.secrets` while you're there.
+
+## Windows
+[`bootstrap.ps1`](bootstrap.ps1) is slay for a Windows 11 PC. It installs the Windows versions of the same tools and apps, sets up PowerShell 7 the way the shell files set up zsh, and links the same git and tool configs. Like slay, it can run again and again: it skips what is done, asks before it replaces a file that isn't sparta's, carries on when something fails and lists the failures at the end. The Mac side doesn't change.
+
+### Before you start
+A Windows 11 PC (x64; Arm works with the notes below), an internet connection and a normal, non-admin PowerShell window. bootstrap.ps1 refuses to run as admin, because scoop and per-user installs belong to your account; a few apps ask for admin rights themselves.
+
+### Install
+1. Install Git, then download the script:
+
+   ```powershell
+   winget install --id Git.Git -e --scope user
+   git clone https://github.com/kunalganglani/sparta.git; cd sparta
+   ```
+   Open a new window after installing Git so `git` is on PATH.
+
+2. Review the script (please don't run scripts you don't understand):
+
+   ```powershell
+   notepad bootstrap.ps1
+   ```
+
+3. Let PowerShell run local scripts, once:
+
+   ```powershell
+   Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+   ```
+
+4. See what it would install. This changes nothing:
+
+   ```powershell
+   .\bootstrap.ps1 -Check
+   ```
+
+5. Slay:
+
+   ```powershell
+   .\bootstrap.ps1
+   ```
+   Windows ships PowerShell 5.1. bootstrap.ps1 installs PowerShell 7 first and carries on in it. The run is saved to `~\slay.log`.
+
+6. Close the window, open "PowerShell 7 (sparta)" in Windows Terminal, and run `.\bootstrap.ps1 -Check` again. Everything should be ✓.
+
+Options: `-Only scoop,configs` runs some stages (scoop, winget, msstore, node, npm, python, modules, settings, configs, hotsauce), `-OnConflict Skip|Backup|Overwrite` answers the file prompt once for all, `-NodeVersion 22` picks Node's version, and `-AllowElevated` runs it from an admin window anyway. `Get-Help .\bootstrap.ps1 -Detailed` lists them all.
+
+### What it installs
+The lists live in [`swag/windows`](swag/windows). Each line names the Mac item it replaces (`# mac: brew/fd`), and a test fails if anything in `swag/brews`, `swag/casks` or `swag/apps` has no Windows line.
+
+| List | Installs with | Holds |
+| --- | --- | --- |
+| [`scoop`](swag/windows/scoop) | [scoop](https://scoop.sh/), no admin | the CLI tools from `swag/brews` (58) |
+| [`winget`](swag/windows/winget) | winget, per-user where the app allows it | the apps from `swag/casks` and `swag/apps`, plus PowerShell 7 and PowerToys (36) |
+| [`msstore`](swag/windows/msstore) | winget's Microsoft Store source | WhatsApp and OneNote |
+| [`uv`](swag/windows/uv) | `uv tool install` | Python tools that are brews on the Mac, next to the shared [`swag/pipx`](swag/pipx) |
+| [`psmodules`](swag/windows/psmodules) | PowerShell Gallery, for you only | PSFzf |
+| [`../npm`](swag/npm) | fnm's Node | the same npm globals as the Mac |
+| [`not-ported`](swag/windows/not-ported) | nothing | what Windows has built in, or has no version of, each with the reason |
+
+A few swaps worth knowing:
+
+| On the Mac | On Windows |
+| --- | --- |
+| Rectangle | PowerToys FancyZones, plus Snap (built in) |
+| Maccy | clipboard history on Win+V (built in) |
+| Shottr | ShareX |
+| The Unarchiver | NanaZip |
+| AppCleaner | Bulk Crap Uninstaller |
+| nvm | fnm (reads `.nvmrc` and switches on `cd`) |
+| tfenv | tenv |
+| `trash` | `trash`, through recycle-bin |
+| `watch` | `watch`, through viddy |
+| `caffeinate` | `awake` (below) |
+| OrbStack | Docker Desktop |
+
+Not ported: tmux (use Windows Terminal panes, or tmux in WSL), UTM (Hyper-V or WSL), Numbers (Excel or LibreOffice Calc), mas, fping, Rocket (Win+. opens the emoji panel) and OpenMTP (File Explorer reads Android phones).
+
+### PowerShell 7
+bootstrap.ps1 adds one block to your PowerShell 7 profile, between `# >>> sparta >>>` markers, that loads [`swag/dotfiles/profile.ps1`](swag/dotfiles/profile.ps1). Delete the block to undo it. It sets up:
+
+* fnm's Node, plus `~/.local/bin` (uv's tools) on PATH
+* PSFzf (Ctrl-T files, Alt-C folders), atuin on Ctrl-R, starship, and zoxide (`z`)
+* `ll` and `lt` (eza), `lg` (lazygit), `trash`, `watch`, `BAT_THEME=ansi`, and Emacs keys as in zsh (Ctrl-A, Ctrl-E, Ctrl-K, Ctrl-W)
+* `open`, `which`, `pbcopy` and `pbpaste`, as on the Mac
+* `awake [3h | 45m | 600]`: keep the PC awake while it runs (no argument: until Ctrl-C). Nothing changes for good: Windows forgets it when `awake` stops.
+* `~\.secrets`, for your API keys (see below)
+
+Windows Terminal gets a "PowerShell 7 (sparta)" profile in CaskaydiaCove Nerd Font (from scoop). To open it by default, pick it in Terminal's Settings > Startup > Default profile.
+
+### Git and tool configs
+Git gets the same [`gitconfig`](swag/dotfiles/gitconfig) and global ignore as the Mac, plus [`gitconfig.windows`](swag/dotfiles/gitconfig.windows): files check out as committed (no CRLF conversion) and long paths work. starship, atuin and espanso get the same configs as the Mac. Files are linked; without Developer Mode Windows doesn't allow that, so bootstrap.ps1 copies them instead, and `-Check` tells you when a copy is out of date.
+
+### Windows settings
+bootstrap.ps1 offers three, and asks once for each:
+
+* clipboard history (Win+V), for you only
+* Developer Mode, so configs can be links instead of copies
+* long paths, so deep `node_modules` folders stop failing
+
+The last two are machine-wide: Windows asks for admin rights for that one change. Say no and bootstrap.ps1 carries on.
+
+### Secrets
+Same as the Mac: bootstrap.ps1 makes `~\.secrets` from [`secrets.example`](swag/dotfiles/secrets.example), readable only by you, and never overwrites it. profile.ps1 reads only its `export NAME="value"` lines, into the current window; it never runs the file and never saves keys with `setx`. If `-Check` says the file is readable by other accounts (say you made it by hand), make it private with:
+
+```powershell
+icacls "$HOME\.secrets" /inheritance:r /grant:r "${env:USERNAME}:(F)"
+```
+
+### Windows on Arm
+Most things run natively. Tools marked "x64 only" in [`swag/windows/scoop`](swag/windows/scoop) (atuin, eza, delta, ffmpeg, hurl, xh, viddy) run under Windows' x64 emulation, which works but starts slower. btop has no Arm build: swap `main/btop` for `main/bottom::btm`. VirtualBox doesn't run on Arm; Docker Desktop does.
+
+### Hot sauce
+Put your own steps in `~\.hot-sauce.ps1`. bootstrap.ps1 asks before running it at the end, the way slay runs `~/.hot-sauce`. Make it safe to run more than once.
+
+### Testing on a Mac
+The PowerShell tests run in Docker, so nothing gets installed on the Mac:
+
+```sh
+docker run --rm -v "$PWD":/w -w /w mcr.microsoft.com/powershell:azurelinux-3.0-arm64 pwsh -NoProfile -Command '
+  Install-Module Pester, PSScriptAnalyzer -Force -Scope CurrentUser
+  Invoke-ScriptAnalyzer -Path . -Recurse -Settings tests/PSScriptAnalyzerSettings.psd1
+  Invoke-Pester ./tests'
+```
+
+On an Intel Mac, use the `mcr.microsoft.com/powershell` image. The tests check the lists, the install and check logic (with winget, scoop and the rest stood in for), the profile and the config links. Real installs need a real Windows PC.
 
 ## Known Issues
 Cask does not recognize applications installed outside of Homebrew Cask. slay skips an app that is already in `/Applications`. Give its exact name after `::` in [`swag/casks`](swag/casks) (e.g. `docker-desktop::Docker`) so slay can find it. If an install still fails, slay keeps going and lists it at the end; remove it from the list or install it by hand.

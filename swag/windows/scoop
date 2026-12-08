@@ -1,0 +1,84 @@
+# scoop CLI tools for Windows, one per line: bucket/name or
+# bucket/name::command. bootstrap.ps1 skips a tool scoop already has, or
+# whose command is already on PATH (installed another way). The command
+# defaults to the name. Buckets other than main are in swag/windows/buckets.
+# Blank lines and "# ..." comments are skipped. Find tools with: scoop search
+#
+# Each line says which Mac item it stands in for ("mac: brew/fd").
+# "x64 only" tools run under emulation on Windows 11 on Arm.
+
+# --- Originals
+main/wget                     # mac: brew/wget
+main/yarn                     # mac: brew/yarn
+
+# --- Shell
+main/atuin                    # mac: brew/atuin (Ctrl-R history search; x64 only)
+main/bat                      # mac: brew/bat
+main/eza                      # mac: brew/eza (ll, lt; x64 only)
+main/fd                       # mac: brew/fd
+main/fzf                      # mac: brew/fzf (Ctrl-T files, Alt-C folders, through PSFzf)
+main/ripgrep::rg              # mac: brew/ripgrep
+main/starship                 # mac: brew/starship
+main/tlrc::tldr               # mac: brew/tlrc
+main/zoxide                   # mac: brew/zoxide
+nerd-fonts/CascadiaCode-NF    # windows only: a font with starship's symbols ("CaskaydiaCove Nerd Font")
+
+# --- Git and GitHub
+main/act                      # mac: brew/act (needs Docker Desktop running)
+main/actionlint               # mac: brew/actionlint
+main/difftastic::difft        # mac: brew/difftastic
+main/gh                       # mac: brew/gh
+main/delta                    # mac: brew/git-delta (scoop calls it delta; x64 only)
+main/gitleaks                 # mac: brew/gitleaks
+extras/lazygit                # mac: brew/lazygit
+
+# --- Data, databases and HTTP
+main/duckdb                   # mac: brew/duckdb
+main/hurl                     # mac: brew/hurl (x64 only)
+main/jq                       # mac: brew/jq
+main/mysql                    # mac: brew/mysql-client (the full server package: use the mysql client, never start the server)
+main/xh                       # mac: brew/xh (x64 only)
+main/yq                       # mac: brew/yq
+
+# --- Languages and runtimes
+main/go                       # mac: brew/go
+main/maven::mvn               # mac: brew/maven
+main/mise                     # mac: brew/mise (installed, but NOT activated, as on the Mac)
+main/fnm                      # mac: brew/nvm (Node versions per shell, reads .nvmrc; bootstrap.ps1 installs Node 20)
+java/microsoft21-jdk::java    # mac: brew/openjdk@21 (Microsoft Build of OpenJDK 21, x64 and Arm)
+main/uv                       # mac: brew/uv, brew/pipx (`uv tool install` takes over from pipx; no system Python needed)
+
+# --- Dev workflow
+main/hyperfine                # mac: brew/hyperfine
+main/just                     # mac: brew/just
+main/shellcheck               # mac: brew/shellcheck
+main/watchexec                # mac: brew/watchexec
+main/caddy                    # mac: brew/caddy
+main/charm-gum::gum           # mac: brew/gum (NOT main/gum, which is a Gradle and Maven wrapper)
+
+# --- Containers and cloud
+main/aws                      # mac: brew/awscli
+main/azure-cli::az            # mac: cask/azure-cli
+extras/gcloud                 # mac: cask/gcloud-cli
+main/1password-cli::op        # mac: cask/1password-cli
+main/k9s                      # mac: brew/k9s
+main/kubectl                  # mac: brew/kubernetes-cli
+main/lazydocker               # mac: brew/lazydocker
+main/tenv                     # mac: brew/tfenv (Terraform and OpenTofu versions; tfenv is bash only)
+main/adb                      # mac: cask/android-platform-tools (adb, fastboot)
+
+# --- System, files and media
+main/btop                     # mac: brew/btop (btop4win, x64 only; on Arm, main/bottom::btm runs natively)
+main/dust                     # mac: brew/dust
+main/exiftool                 # mac: brew/exiftool
+main/ffmpeg                   # mac: brew/ffmpeg (x64 only)
+main/7zip::7z                 # mac: brew/p7zip
+main/poppler::pdftotext       # mac: brew/poppler
+main/qpdf                     # mac: brew/qpdf
+main/rclone                   # mac: brew/rclone
+main/tesseract                # mac: brew/tesseract
+main/recycle-bin              # mac: brew/trash (the profile's `trash` runs it)
+extras/viddy                  # mac: brew/watch (the profile's `watch` runs it; x64 only)
+
+# --- AI and local services
+dagu/dagu                     # mac: brew/dagu (start it at login with Task Scheduler)

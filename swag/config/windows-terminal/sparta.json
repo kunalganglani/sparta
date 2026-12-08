@@ -1,0 +1,12 @@
+{
+  "profiles": [
+    {
+      "name": "PowerShell 7 (sparta)",
+      "commandline": "pwsh.exe -NoLogo",
+      "startingDirectory": "%USERPROFILE%",
+      "icon": "ms-appx:///ProfileIcons/pwsh.png",
+      "font": { "face": "CaskaydiaCove Nerd Font" },
+      "colorScheme": "One Half Dark"
+    }
+  ]
+}

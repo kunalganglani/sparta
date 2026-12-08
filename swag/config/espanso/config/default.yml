@@ -1,5 +1,7 @@
 # espanso settings. slay links this to
 # ~/Library/Application Support/espanso/config/default.yml
+# (bootstrap.ps1 on Windows: config/default.yml in espanso's folder, usually
+# ~/.config/espanso)
 # Docs: https://espanso.org/docs/configuration/basics/
 
 # No toggle key, so expansion never gets switched off by accident.

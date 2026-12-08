@@ -1,0 +1,6 @@
+# Microsoft Store apps for Windows, installed with winget's msstore source.
+# One per line: StoreId::Name. Blank lines and "# ..." comments are skipped.
+# Use this list only for apps that winget's own source doesn't have.
+
+9NKSQGP7F2NH::WhatsApp      # mac: cask/whatsapp (Store only, no winget package)
+XPFFZHVGQWWLHB::OneNote     # mac: app/784801555 (OneNote; Microsoft 365 includes it too)

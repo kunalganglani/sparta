@@ -1,0 +1,8 @@
+# sparta: git settings for Windows only. bootstrap.ps1 adds this file after
+# gitconfig with a second include:
+#   git config --global --add include.path ~/.config/sparta/dotfiles/gitconfig.windows
+# Settings in ~/.gitconfig after the include line win over these.
+
+[core]
+	autocrlf = false   # check files out as committed: LF stays LF (Git for Windows turns on CRLF conversion)
+	longpaths = true   # deep node_modules paths stop failing

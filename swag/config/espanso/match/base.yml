@@ -1,9 +1,11 @@
 # espanso snippets for every app. slay links this to
 # ~/Library/Application Support/espanso/match/base.yml
+# (bootstrap.ps1 on Windows: match/base.yml in espanso's folder, usually
+# ~/.config/espanso)
 # Docs: https://espanso.org/docs/matches/basics/
 #
 # Personal snippets (addresses, phone numbers, sign-offs) go in
-# match/personal.yml on your Mac. That file is not part of this repo.
+# match/personal.yml on your computer. That file is not part of this repo.
 
 matches:
   # Today's date, e.g. 12/07/2026

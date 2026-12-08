@@ -1,0 +1,5 @@
+# PowerShell modules from the PowerShell Gallery, one per line, installed for
+# you only (no admin). Blank lines and "# ..." comments are skipped.
+
+PSFzf            # windows only: fzf's Ctrl-T and Alt-C keys in PowerShell (fzf itself is in swag/windows/scoop)
+# BurntToast     # desktop notifications from scripts (osascript on the Mac); uncomment if you port such scripts
