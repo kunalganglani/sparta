@@ -2,6 +2,7 @@
 #   git config --global --add include.path ~/.config/sparta/dotfiles/gitconfig
 # so your name, email and anything else personal stay in ~/.gitconfig.
 # Settings in ~/.gitconfig after the include line win over these.
+# On Windows bootstrap.ps1 adds it the same way, then gitconfig.windows.
 
 [core]
 	pager = delta

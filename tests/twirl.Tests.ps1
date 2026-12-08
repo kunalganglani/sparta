@@ -282,3 +282,328 @@ Describe 'Check decisions (read-only)' {
         Should -Invoke Invoke-Winget -Times 0 -Exactly -ParameterFilter { $Argument[0] -eq 'install' -or $Argument -contains '--accept-source-agreements' }
     }
 }
+
+Describe 'Config links' {
+    BeforeEach {
+        $script:Dir = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $script:Dir | Out-Null
+        $script:Src = Join-Path $script:Dir 'sparta.toml'
+        $script:Dst = Join-Path $script:Dir 'home/.config/tool.toml'
+        Set-Content -LiteralPath $script:Src -Value 'from sparta'
+        $script:Record = @{}
+        $script:Conflict = @{ All = $null }
+    }
+
+    Context 'Get-LinkState' {
+        It 'tells a missing file, a link to sparta and a link elsewhere apart' {
+            Get-LinkState -Source $script:Src -Destination $script:Dst | Should -Be 'Missing'
+            New-Item -ItemType Directory -Path (Split-Path -Parent $script:Dst) -Force | Out-Null
+            New-Item -ItemType SymbolicLink -Path $script:Dst -Target $script:Src | Out-Null
+            Get-LinkState -Source $script:Src -Destination $script:Dst | Should -Be 'Linked'
+            Get-LinkState -Source (Join-Path $script:Dir 'other.toml') -Destination $script:Dst | Should -Be 'Foreign'
+        }
+
+        It 'tells sparta copies (fresh, stale) from your own files' {
+            New-Item -ItemType Directory -Path (Split-Path -Parent $script:Dst) -Force | Out-Null
+            Copy-Item -LiteralPath $script:Src -Destination $script:Dst
+            Get-LinkState -Source $script:Src -Destination $script:Dst | Should -Be 'Foreign'
+
+            $script:Record[$script:Dst] = (Get-FileHash -LiteralPath $script:Dst -Algorithm SHA256).Hash
+            Get-LinkState -Source $script:Src -Destination $script:Dst -CopyRecord $script:Record | Should -Be 'Copy'
+
+            Set-Content -LiteralPath $script:Src -Value 'sparta changed'
+            Get-LinkState -Source $script:Src -Destination $script:Dst -CopyRecord $script:Record | Should -Be 'StaleCopy'
+
+            Set-Content -LiteralPath $script:Dst -Value 'you edited the copy'
+            Get-LinkState -Source $script:Src -Destination $script:Dst -CopyRecord $script:Record | Should -Be 'Foreign'
+        }
+    }
+
+    Context 'Install-SpartaLink' {
+        It 'links a missing file, then skips it on the next run' {
+            Install-SpartaLink -Source $script:Src -Destination $script:Dst -Conflict $script:Conflict -CopyRecord $script:Record | Should -BeTrue
+            Get-LinkState -Source $script:Src -Destination $script:Dst | Should -Be 'Linked'
+            Install-SpartaLink -Source $script:Src -Destination $script:Dst -Conflict $script:Conflict -CopyRecord $script:Record | Should -BeFalse
+        }
+
+        It 'backs up your file on [b], keeping its content' {
+            Mock Read-Answer { 'b' }
+            New-Item -ItemType Directory -Path (Split-Path -Parent $script:Dst) -Force | Out-Null
+            Set-Content -LiteralPath $script:Dst -Value 'mine'
+            Install-SpartaLink -Source $script:Src -Destination $script:Dst -Conflict $script:Conflict -CopyRecord $script:Record | Should -BeTrue
+            Get-Content -LiteralPath "$($script:Dst).backup" | Should -Be 'mine'
+            Get-LinkState -Source $script:Src -Destination $script:Dst | Should -Be 'Linked'
+            $script:Conflict.All | Should -BeNullOrEmpty
+        }
+
+        It 'replaces your file on [o] without a backup' {
+            Mock Read-Answer { 'o' }
+            New-Item -ItemType Directory -Path (Split-Path -Parent $script:Dst) -Force | Out-Null
+            Set-Content -LiteralPath $script:Dst -Value 'mine'
+            $null = Install-SpartaLink -Source $script:Src -Destination $script:Dst -Conflict $script:Conflict -CopyRecord $script:Record
+            Get-LinkState -Source $script:Src -Destination $script:Dst | Should -Be 'Linked'
+            Test-Path -LiteralPath "$($script:Dst).backup" | Should -BeFalse
+        }
+
+        It 'keeps your file on [s] and asks again until the answer is one of the six' {
+            $script:Answers = [System.Collections.Generic.Queue[string]]::new([string[]]@('x', '', 's'))
+            Mock Read-Answer { $script:Answers.Dequeue() }
+            New-Item -ItemType Directory -Path (Split-Path -Parent $script:Dst) -Force | Out-Null
+            Set-Content -LiteralPath $script:Dst -Value 'mine'
+            Install-SpartaLink -Source $script:Src -Destination $script:Dst -Conflict $script:Conflict -CopyRecord $script:Record | Should -BeFalse
+            Get-Content -LiteralPath $script:Dst | Should -Be 'mine'
+            Should -Invoke Read-Answer -Times 3 -Exactly
+        }
+
+        It 'remembers a capital answer for every later conflict' {
+            Mock Read-Answer { 'S' }
+            $other = Join-Path $script:Dir 'home/.config/other.toml'
+            New-Item -ItemType Directory -Path (Split-Path -Parent $script:Dst) -Force | Out-Null
+            Set-Content -LiteralPath $script:Dst -Value 'mine'
+            Set-Content -LiteralPath $other -Value 'mine too'
+            $null = Install-SpartaLink -Source $script:Src -Destination $script:Dst -Conflict $script:Conflict -CopyRecord $script:Record
+            $null = Install-SpartaLink -Source $script:Src -Destination $other -Conflict $script:Conflict -CopyRecord $script:Record
+            Should -Invoke Read-Answer -Times 1 -Exactly
+            $script:Conflict.All | Should -Be 'skip'
+            Get-Content -LiteralPath $other | Should -Be 'mine too'
+        }
+
+        It 'never asks when -OnConflict already answered' {
+            Mock Read-Answer { throw 'should not ask' }
+            $script:Conflict.All = 'backup'
+            New-Item -ItemType Directory -Path (Split-Path -Parent $script:Dst) -Force | Out-Null
+            Set-Content -LiteralPath $script:Dst -Value 'mine'
+            $null = Install-SpartaLink -Source $script:Src -Destination $script:Dst -Conflict $script:Conflict -CopyRecord $script:Record
+            Test-Path -LiteralPath "$($script:Dst).backup" | Should -BeTrue
+        }
+
+        It 'copies the file and records its hash when symlinks are not allowed' {
+            Mock New-Item { Microsoft.PowerShell.Management\New-Item @PesterBoundParameters }
+            Mock New-Item { throw 'A required privilege is not held by the client.' } -ParameterFilter { $ItemType -eq 'SymbolicLink' }
+            Install-SpartaLink -Source $script:Src -Destination $script:Dst -Conflict $script:Conflict -CopyRecord $script:Record | Should -BeTrue
+            (Get-Item -LiteralPath $script:Dst).LinkType | Should -BeNullOrEmpty
+            Get-LinkState -Source $script:Src -Destination $script:Dst -CopyRecord $script:Record | Should -Be 'Copy'
+        }
+
+        It 'refreshes an untouched stale copy without asking' {
+            Mock Read-Answer { throw 'should not ask' }
+            Mock New-Item { Microsoft.PowerShell.Management\New-Item @PesterBoundParameters }
+            Mock New-Item { throw 'no symlinks' } -ParameterFilter { $ItemType -eq 'SymbolicLink' }
+            $null = Install-SpartaLink -Source $script:Src -Destination $script:Dst -Conflict $script:Conflict -CopyRecord $script:Record
+            Set-Content -LiteralPath $script:Src -Value 'sparta changed'
+            Install-SpartaLink -Source $script:Src -Destination $script:Dst -Conflict $script:Conflict -CopyRecord $script:Record | Should -BeTrue
+            Get-Content -LiteralPath $script:Dst | Should -Be 'sparta changed'
+        }
+
+        It 'links a folder, and removing an old link never touches what it pointed at' {
+            $swag = Join-Path $script:Dir 'swag'
+            $old = Join-Path $script:Dir 'old-swag'
+            $link = Join-Path $script:Dir 'home/.config/sparta'
+            New-Item -ItemType Directory -Path $swag, $old, (Split-Path -Parent $link) -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $old 'keep.txt') -Value 'keep'
+            New-Item -ItemType SymbolicLink -Path $link -Target $old | Out-Null
+            $script:Conflict.All = 'overwrite'
+            Install-SpartaLink -Source $swag -Destination $link -Conflict $script:Conflict -CopyRecord $script:Record -Directory | Should -BeTrue
+            Get-LinkState -Source $swag -Destination $link | Should -Be 'Linked'
+            Get-Content -LiteralPath (Join-Path $old 'keep.txt') | Should -Be 'keep'
+        }
+    }
+
+    Context 'Helpers' {
+        It 'reads conflict answers case-sensitively' {
+            $state = @{ All = $null }
+            Resolve-ConflictChoice -Choice 'o' -State $state | Should -Be 'overwrite'
+            $state.All | Should -BeNullOrEmpty
+            Resolve-ConflictChoice -Choice 'O' -State $state | Should -Be 'overwrite'
+            $state.All | Should -Be 'overwrite'
+            Resolve-ConflictChoice -Choice 'B' -State $state | Should -Be 'backup'
+            Resolve-ConflictChoice -Choice 'yes' -State $state | Should -BeNullOrEmpty
+        }
+
+        It 'never reuses a backup name' {
+            $file = Join-Path $script:Dir 'f.toml'
+            Get-BackupPath -Path $file | Should -Be "$file.backup"
+            Set-Content -LiteralPath "$file.backup" -Value 'older backup'
+            Get-BackupPath -Path $file -Now ([datetime]'2026-12-07 10:15:00') | Should -Be "$file.backup-20261207-101500"
+        }
+
+        It 'saves the copy record only when there is something to save' {
+            $path = Join-Path $script:Dir 'copies.json'
+            Save-CopyRecord -Record @{} -Path $path
+            Test-Path -LiteralPath $path | Should -BeFalse
+            Save-CopyRecord -Record @{ 'C:\a' = 'ABC' } -Path $path
+            (Read-CopyRecord -Path $path)['C:\a'] | Should -Be 'ABC'
+            Set-Content -LiteralPath $path -Value 'not json'
+            (Read-CopyRecord -Path $path).Count | Should -Be 0
+        }
+
+        It 'finds espanso where espanso looks, in its order' {
+            $h = Join-Path $script:Dir 'h'
+            $appData = Join-Path $script:Dir 'AppData'
+            Get-EspansoDir -HomeDir $h -AppData $appData | Should -Be (Join-Path $h '.config/espanso')
+            New-Item -ItemType Directory -Path (Join-Path $appData 'espanso') -Force | Out-Null
+            Get-EspansoDir -HomeDir $h -AppData $appData | Should -Be (Join-Path $appData 'espanso')
+            New-Item -ItemType Directory -Path (Join-Path $h '.config/espanso') -Force | Out-Null
+            Get-EspansoDir -HomeDir $h -AppData $appData | Should -Be (Join-Path $h '.config/espanso')
+            New-Item -ItemType Directory -Path (Join-Path $h '.espanso') -Force | Out-Null
+            Get-EspansoDir -HomeDir $h -AppData $appData | Should -Be (Join-Path $h '.espanso')
+        }
+
+        It 'links only files that exist in swag' {
+            $swag = Join-Path $PSScriptRoot '../swag'
+            $links = @(Get-SpartaLink -SpartaHome $swag -HomeDir $script:Dir -EspansoDir $script:Dir -TerminalDir $script:Dir)
+            $links.Count | Should -Be 6
+            foreach ($l in $links) { Test-Path -LiteralPath $l.Source -PathType Leaf | Should -BeTrue -Because $l.Source }
+        }
+    }
+}
+
+Describe 'Profile block' {
+    It 'is added once, however often bootstrap.ps1 runs' {
+        $profilePath = Join-Path $TestDrive 'Documents/PowerShell/profile.ps1'
+        Test-SpartaBlock -Path $profilePath | Should -BeFalse
+        Add-SpartaBlock -Path $profilePath -Body 'Write-Output sparta'
+        Add-SpartaBlock -Path $profilePath -Body 'Write-Output sparta'
+        $text = Get-Content -LiteralPath $profilePath -Raw
+        ([regex]::Matches($text, '# >>> sparta >>>')).Count | Should -Be 1
+        $text | Should -Match '# <<< sparta <<<'
+        Test-SpartaBlock -Path $profilePath | Should -BeTrue
+    }
+
+    It 'keeps what was in the profile already' {
+        $profilePath = Join-Path $TestDrive 'existing-profile.ps1'
+        Set-Content -LiteralPath $profilePath -Value 'Set-Alias k kubectl'
+        Add-SpartaBlock -Path $profilePath -Body $script:ProfileBlockBody
+        (Get-Content -LiteralPath $profilePath)[0] | Should -Be 'Set-Alias k kubectl'
+        Get-Content -LiteralPath $profilePath -Raw | Should -Match ([regex]::Escape('.config/sparta/dotfiles/profile.ps1'))
+    }
+}
+
+Describe 'Git settings' {
+    It 'matches an include written with ~ or with the home folder spelled out' {
+        $wanted = '~/.config/sparta/dotfiles/gitconfig'
+        Test-GitInclude -Wanted $wanted -Include @('~/.config/sparta/dotfiles/gitconfig') | Should -BeTrue
+        Test-GitInclude -Wanted $wanted -Include @("$HOME/.config/sparta/dotfiles/gitconfig") | Should -BeTrue
+        Test-GitInclude -Wanted $wanted -Include @('~/.config/sparta/dotfiles/gitconfig.windows', '~/other') | Should -BeFalse
+        Test-GitInclude -Wanted $wanted -Include @() | Should -BeFalse
+    }
+
+    BeforeEach {
+        Mock Add-GitInclude {}
+        Mock Write-GitSetting {}
+    }
+
+    It 'adds both includes, and asks for name and email only when unset' {
+        Mock Test-CommandOnPath { $true }
+        Mock Get-GitInclude { @() }
+        Mock Read-GitSetting { '' }
+        Mock Read-Answer { if ($Prompt -match 'user\.name') { ' Your Name ' } else { '' } }
+        Install-GitConfig
+        Should -Invoke Add-GitInclude -Times 1 -Exactly -ParameterFilter { $Path -eq '~/.config/sparta/dotfiles/gitconfig' }
+        Should -Invoke Add-GitInclude -Times 1 -Exactly -ParameterFilter { $Path -eq '~/.config/sparta/dotfiles/gitconfig.windows' }
+        Should -Invoke Read-Answer -Times 2 -Exactly
+        Should -Invoke Write-GitSetting -Times 1 -Exactly -ParameterFilter { $Key -eq 'user.name' -and $Value -eq 'Your Name' }
+    }
+
+    It "skips sparta's gitconfig until delta is installed (it pages through delta)" {
+        Mock Test-CommandOnPath { $Name -ne 'delta' }
+        Mock Get-GitInclude { @() }
+        Mock Read-GitSetting { 'set' }
+        Install-GitConfig
+        Should -Invoke Add-GitInclude -Times 1 -Exactly
+        Should -Invoke Add-GitInclude -Times 1 -Exactly -ParameterFilter { $Path -like '*gitconfig.windows' }
+    }
+
+    It 'changes nothing on a second run' {
+        Mock Test-CommandOnPath { $true }
+        Mock Get-GitInclude { $script:GitIncludes }
+        Mock Read-GitSetting { 'set' }
+        Mock Read-Answer { throw 'should not ask' }
+        Install-GitConfig
+        Should -Invoke Add-GitInclude -Times 0 -Exactly
+        Should -Invoke Write-GitSetting -Times 0 -Exactly
+    }
+
+}
+
+Describe 'Git settings, with real git' -Skip:(-not (Get-Command -Name git -CommandType Application -ErrorAction SilentlyContinue)) {
+    BeforeAll {
+        # A throwaway global config, run from outside any repo.
+        $script:OldGlobal = $env:GIT_CONFIG_GLOBAL
+        $env:GIT_CONFIG_GLOBAL = Join-Path $TestDrive 'gitconfig'
+        Push-Location -LiteralPath $TestDrive
+    }
+    AfterAll {
+        Pop-Location
+        $env:GIT_CONFIG_GLOBAL = $script:OldGlobal
+    }
+
+    It 'writes ~ into the include, not an expanded home folder, and finds it again' {
+        Add-GitInclude -Path '~/.config/sparta/dotfiles/gitconfig.windows'
+        Get-Content -LiteralPath $env:GIT_CONFIG_GLOBAL -Raw | Should -Match 'path = ~/\.config/sparta/dotfiles/gitconfig\.windows'
+        Test-GitInclude -Wanted '~/.config/sparta/dotfiles/gitconfig.windows' -Include @(Get-GitInclude) | Should -BeTrue
+    }
+
+    It 'can read gitconfig.windows' {
+        $file = Join-Path $PSScriptRoot '../swag/dotfiles/gitconfig.windows'
+        & git config --file $file --get core.autocrlf | Should -Be 'false'
+        & git config --file $file --get core.longpaths | Should -Be 'true'
+    }
+}
+
+Describe 'Secrets file' {
+    It 'is made once from the template, private, and never overwritten' {
+        $template = Join-Path $TestDrive 'secrets.example'
+        $secrets = Join-Path $TestDrive '.secrets'
+        Set-Content -LiteralPath $template -Value '# export OPENAI_API_KEY=""'
+        Install-SecretsFile -Template $template -Path $secrets
+        Test-PrivateFile -Path $secrets | Should -BeTrue
+        Set-Content -LiteralPath $secrets -Value 'export MY_KEY="kept"'
+        Install-SecretsFile -Template $template -Path $secrets
+        Get-Content -LiteralPath $secrets | Should -Be 'export MY_KEY="kept"'
+    }
+}
+
+Describe 'Windows settings' {
+    BeforeEach {
+        Mock Get-WindowsSetting { [pscustomobject]@{ Name = 'long paths'; Key = 'HKLM:\X'; Value = 'LongPathsEnabled'; Admin = $true } }
+        Mock Enable-RegistryFlag {}
+    }
+
+    It 'skips a setting that is on already, without asking' {
+        Mock Test-RegistryFlag { $true }
+        Mock Read-Answer { throw 'should not ask' }
+        Install-WindowsSetting
+        Should -Invoke Enable-RegistryFlag -Times 0 -Exactly
+    }
+
+    It 'changes nothing when you say no' {
+        Mock Test-RegistryFlag { $false }
+        Mock Read-Answer { 'n' }
+        Install-WindowsSetting
+        Should -Invoke Enable-RegistryFlag -Times 0 -Exactly
+    }
+
+    It 'warns and carries on when the admin prompt is declined' {
+        Mock Test-RegistryFlag { $false }
+        Mock Read-Answer { '' }
+        Mock Enable-RegistryFlag { throw 'The operation was canceled by the user.' }
+        Mock Write-Warn {}
+        { Install-WindowsSetting } | Should -Not -Throw
+        Should -Invoke Write-Warn -Times 1 -Exactly -ParameterFilter { $Text -match 'needs admin rights' }
+    }
+}
+
+Describe 'Get-WindowsSetting' {
+    It 'lists only the three settings from the plan' {
+        @(Get-WindowsSetting).Value | Should -Be @('EnableClipboardHistory', 'AllowDevelopmentWithoutDevLicense', 'LongPathsEnabled')
+    }
+}
+
+Describe 'Windows Terminal fragment' {
+    It 'is valid JSON with one PowerShell 7 profile' {
+        $json = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../swag/config/windows-terminal/sparta.json') -Raw | ConvertFrom-Json
+        @($json.profiles).Count | Should -Be 1
+        $json.profiles[0].commandline | Should -Match 'pwsh\.exe'
+    }
+}

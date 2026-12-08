@@ -7,7 +7,9 @@ Set up or update a Windows PC for design and development: the Windows twin of
 Installs the CLI tools in swag/windows/scoop, the apps in swag/windows/winget
 and swag/windows/msstore, Node with fnm and the shared swag/npm packages, the
 Python tools in swag/pipx and swag/windows/uv, and the PowerShell modules in
-swag/windows/psmodules. It skips what is already installed, carries on when
+swag/windows/psmodules. Then it offers three Windows settings, and wires up
+the PowerShell profile, git and the tool configs (asking before it replaces
+a file that isn't sparta's). It skips what is already done, carries on when
 something fails and lists the failures at the end.
 
 Started from Windows PowerShell 5.1, it installs PowerShell 7 with winget and
@@ -353,6 +355,49 @@ try {
         foreach ($name in Get-SwagList -Path (Join-SpartaPath $WindowsDir 'psmodules')) {
             Install-PSModuleItem -Name $name
         }
+    }
+
+    ###########################################################################
+    # SETTINGS: Windows (each asked once; Developer Mode first, so the configs
+    # below can be real links)
+    ###########################################################################
+    if (Test-Stage 'settings') {
+        Write-Chapter 'Turning on Windows settings...'
+        Install-WindowsSetting
+    }
+
+    ###########################################################################
+    # CONFIGURE: profile, git and tool configs
+    ###########################################################################
+    if (Test-Stage 'configs') {
+        Write-Chapter 'Wiring up shell, git and tool configs...'
+        $conflict = @{ All = $null }
+        if ($OnConflict -ne 'Ask') { $conflict.All = $OnConflict.ToLowerInvariant() }
+        $copyRecord = Read-CopyRecord
+
+        # One stable path for everything below: ~\.config\sparta -> this repo's swag.
+        Write-Step 'Linking ~\.config\sparta...'
+        $null = Install-SpartaLink -Source $SwagDir -Destination (Get-SpartaHome) -Conflict $conflict -CopyRecord $copyRecord -Directory
+
+        Write-Step 'PowerShell profile...'
+        Add-SpartaBlock -Path $PROFILE.CurrentUserAllHosts -Body $script:ProfileBlockBody
+        Install-SecretsFile -Template (Join-SpartaPath $SwagDir 'dotfiles' 'secrets.example')
+
+        Write-Step 'Git...'
+        Install-GitConfig
+
+        Write-Step 'Tool configs (starship, atuin, espanso, git ignore, Windows Terminal)...'
+        $espansoChanged = $false
+        foreach ($link in Get-SpartaLink) {
+            $changed = Install-SpartaLink -Source $link.Source -Destination $link.Destination -Conflict $conflict -CopyRecord $copyRecord
+            if ($changed -and $link.Source -match 'espanso') { $espansoChanged = $true }
+        }
+        Save-CopyRecord -Record $copyRecord
+        if ($espansoChanged -and (Test-CommandOnPath -Name 'espanso')) {
+            & espanso restart *> $null
+            Write-Ok 'espanso restarted with the new config'
+        }
+        Write-Muted 'Windows Terminal: pick "PowerShell 7 (sparta)" in Settings > Startup > Default profile.'
     }
 
     ###########################################################################

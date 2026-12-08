@@ -693,6 +693,442 @@ function Install-PSModuleItem {
 }
 
 ###############################################################################
+# Shell, git and tool configs
+###############################################################################
+
+# bootstrap.ps1 links ~/.config/sparta to this repo's swag folder (a junction,
+# which needs no admin). The profile, git and tool configs point at that
+# stable path, so moving the repo only needs a re-run.
+function Get-SpartaHome {
+    Join-SpartaPath $HOME '.config' 'sparta'
+}
+
+# Where Windows won't let bootstrap.ps1 make a symlink it copies the file, and
+# remembers the copy's hash here, so -Check can tell a stale copy from yours.
+function Get-CopyRecordPath {
+    Join-SpartaPath $HOME '.config' 'sparta-copies.json'
+}
+
+# The block bootstrap.ps1 adds to your PowerShell 7 profile. Single quotes:
+# $HOME is read when the profile runs.
+$script:ProfileBlockBody = 'if (Test-Path "$HOME/.config/sparta/dotfiles/profile.ps1") { . "$HOME/.config/sparta/dotfiles/profile.ps1" }'
+
+# git reads "~" in include.path itself, so these stay literal.
+$script:GitIncludes = @('~/.config/sparta/dotfiles/gitconfig', '~/.config/sparta/dotfiles/gitconfig.windows')
+
+# The folder espanso reads, in espanso's own order: ~/.espanso, then
+# ~/.config/espanso, then %APPDATA%\espanso, whichever exists first. With
+# none yet, ~/.config/espanso, so the tree matches the Mac's.
+function Get-EspansoDir {
+    param([string]$HomeDir = $HOME, [string]$AppData = $env:APPDATA)
+    $candidates = @((Join-SpartaPath $HomeDir '.espanso'), (Join-SpartaPath $HomeDir '.config' 'espanso'))
+    if ($AppData) { $candidates += Join-SpartaPath $AppData 'espanso' }
+    foreach ($c in $candidates) {
+        if (Test-Path -LiteralPath $c -PathType Container) { return $c }
+    }
+    Join-SpartaPath $HomeDir '.config' 'espanso'
+}
+
+# Windows Terminal reads extra profiles ("fragments") from here.
+function Get-TerminalFragmentDir {
+    if (-not $env:LOCALAPPDATA) { return $null }
+    Join-SpartaPath $env:LOCALAPPDATA 'Microsoft' 'Windows Terminal' 'Fragments' 'sparta'
+}
+
+# Files bootstrap.ps1 links into place: Source (through ~/.config/sparta,
+# like slay's links) and Destination.
+function Get-SpartaLink {
+    param(
+        [string]$SpartaHome = (Get-SpartaHome),
+        [string]$HomeDir = $HOME,
+        [string]$EspansoDir = (Get-EspansoDir),
+        [string]$TerminalDir = (Get-TerminalFragmentDir)
+    )
+    $links = @(
+        @{ From = 'dotfiles/gitignore'; To = (Join-SpartaPath $HomeDir '.config' 'git' 'ignore') },
+        @{ From = 'config/starship.toml'; To = (Join-SpartaPath $HomeDir '.config' 'starship.toml') },
+        @{ From = 'config/atuin/config.toml'; To = (Join-SpartaPath $HomeDir '.config' 'atuin' 'config.toml') },
+        @{ From = 'config/espanso/config/default.yml'; To = (Join-SpartaPath $EspansoDir 'config' 'default.yml') },
+        @{ From = 'config/espanso/match/base.yml'; To = (Join-SpartaPath $EspansoDir 'match' 'base.yml') }
+    )
+    if ($TerminalDir) {
+        $links += @{ From = 'config/windows-terminal/sparta.json'; To = (Join-SpartaPath $TerminalDir 'sparta.json') }
+    }
+    foreach ($link in $links) {
+        [pscustomobject]@{
+            Source      = Join-SpartaPath -Part (@($SpartaHome) + ($link.From -split '/'))
+            Destination = $link.To
+        }
+    }
+}
+
+function Test-SamePath {
+    param([string]$Path, [string]$Other)
+    if (-not $Path -or -not $Other) { return $false }
+    $a = [IO.Path]::GetFullPath($Path).TrimEnd('\', '/')
+    $b = [IO.Path]::GetFullPath($Other).TrimEnd('\', '/')
+    if ($script:OnWindows) { return $a -ieq $b }
+    $a -ceq $b
+}
+
+# Where a symlink or junction points, or $null if Path isn't a link.
+function Get-LinkTarget {
+    param([Parameter(Mandatory)][string]$Path)
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    if ($null -eq $item -or -not $item.LinkType) { return $null }
+    [string](@($item.Target)[0])
+}
+
+function Read-CopyRecord {
+    param([string]$Path = (Get-CopyRecordPath))
+    $record = @{}
+    if (Test-Path -LiteralPath $Path -PathType Leaf) {
+        try {
+            $data = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json -ErrorAction Stop
+            foreach ($p in $data.PSObject.Properties) { $record[$p.Name] = [string]$p.Value }
+        }
+        catch { Write-Verbose ('Ignoring {0}: {1}' -f $Path, $_) }
+    }
+    $record
+}
+
+function Save-CopyRecord {
+    param([Parameter(Mandatory)][hashtable]$Record, [string]$Path = (Get-CopyRecordPath))
+    if ($Record.Count -eq 0 -and -not (Test-Path -LiteralPath $Path)) { return }
+    $folder = Split-Path -Parent $Path
+    if ($folder -and -not (Test-Path -LiteralPath $folder)) { New-Item -ItemType Directory -Path $folder -Force | Out-Null }
+    ($Record | ConvertTo-Json) | Set-Content -LiteralPath $Path -Encoding UTF8
+}
+
+# How a file bootstrap.ps1 manages looks right now:
+#   Missing    nothing there
+#   Linked     a link to sparta's file
+#   Copy       sparta's copy, up to date (Windows without symlink rights)
+#   StaleCopy  sparta's copy, untouched, but sparta's file changed since
+#   Foreign    someone else's file, or a sparta copy you edited: yours
+function Get-LinkState {
+    param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Destination, [hashtable]$CopyRecord = @{})
+    $item = Get-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
+    if ($null -eq $item) { return 'Missing' }
+    if ($item.LinkType -eq 'SymbolicLink' -or $item.LinkType -eq 'Junction') {
+        if (Test-SamePath -Path (Get-LinkTarget -Path $Destination) -Other $Source) { return 'Linked' }
+        return 'Foreign'
+    }
+    if ($item.PSIsContainer) { return 'Foreign' }
+    $recorded = $CopyRecord[$Destination]
+    if (-not $recorded) { return 'Foreign' }
+    if ((Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash -ne $recorded) { return 'Foreign' }
+    if ((Test-Path -LiteralPath $Source -PathType Leaf) -and (Get-FileHash -LiteralPath $Source -Algorithm SHA256).Hash -ne $recorded) {
+        return 'StaleCopy'
+    }
+    'Copy'
+}
+
+# One answer to "[s]kip, [S]kip all, [o]verwrite, [O]verwrite all, [b]ackup,
+# [B]ackup all?" -> skip, overwrite or backup ($null if it isn't one of them).
+# Capitals also answer every later conflict. Case matters, as in slay.
+function Resolve-ConflictChoice {
+    param([Parameter(Mandatory)][AllowEmptyString()][string]$Choice, [Parameter(Mandatory)][hashtable]$State)
+    switch -CaseSensitive ($Choice.Trim()) {
+        's' { return 'skip' }
+        'S' { $State.All = 'skip'; return 'skip' }
+        'o' { return 'overwrite' }
+        'O' { $State.All = 'overwrite'; return 'overwrite' }
+        'b' { return 'backup' }
+        'B' { $State.All = 'backup'; return 'backup' }
+    }
+    $null
+}
+
+# What to do with a file in the way: an earlier "all" answer (or -OnConflict),
+# else ask until the answer is one of the six.
+function Get-ConflictAction {
+    param([Parameter(Mandatory)][string]$Destination, [Parameter(Mandatory)][string]$SourceName, [Parameter(Mandatory)][hashtable]$State)
+    if ($State.All) { return $State.All }
+    while ($true) {
+        $prompt = "  [!] File already exists: {0} ({1}), what do you want to do?`n     [s]kip, [S]kip all, [o]verwrite, [O]verwrite all, [b]ackup, [B]ackup all?" -f $Destination, $SourceName
+        $action = Resolve-ConflictChoice -Choice ([string](Read-Answer -Prompt $prompt)) -State $State
+        if ($action) { return $action }
+    }
+}
+
+# "<file>.backup", or with a timestamp if that is taken, so an earlier backup
+# is never overwritten.
+function Get-BackupPath {
+    param([Parameter(Mandatory)][string]$Path, [datetime]$Now = (Get-Date))
+    $backup = '{0}.backup' -f $Path
+    if (Test-Path -LiteralPath $backup) { $backup = '{0}.backup-{1}' -f $Path, $Now.ToString('yyyyMMdd-HHmmss') }
+    $backup
+}
+
+# Link Destination to Source, like slay's _link_file. Where Windows doesn't
+# allow symlinks (no Developer Mode, not admin) the file is copied instead and
+# its hash recorded. Anything that isn't sparta's gets the prompt first.
+# -Directory makes a junction (no admin needed). Returns $true if it changed
+# something.
+function Install-SpartaLink {
+    param(
+        [Parameter(Mandatory)][string]$Source,
+        [Parameter(Mandatory)][string]$Destination,
+        [Parameter(Mandatory)][hashtable]$Conflict,
+        [Parameter(Mandatory)][hashtable]$CopyRecord,
+        [switch]$Directory
+    )
+    $pretty = Format-HomePath -Path $Destination
+    $state = Get-LinkState -Source $Source -Destination $Destination -CopyRecord $CopyRecord
+    if ($state -eq 'Linked') {
+        Write-Skip ('{0} already linked. Skipped.' -f $pretty)
+        return $false
+    }
+    if ($state -eq 'Copy') {
+        Write-Skip ('{0} is an up-to-date copy. Skipped.' -f $pretty)
+        return $false
+    }
+    if ($state -eq 'Foreign') {
+        $action = Get-ConflictAction -Destination $pretty -SourceName (Split-Path -Leaf $Source) -State $Conflict
+        if ($action -eq 'skip') {
+            Write-Skip ('{0} is yours. Kept.' -f $pretty)
+            return $false
+        }
+        if ($action -eq 'backup') {
+            $backup = Get-BackupPath -Path $Destination
+            Move-Item -LiteralPath $Destination -Destination $backup -Force
+            Write-Ok ('moved {0} to {1}' -f $pretty, (Format-HomePath -Path $backup))
+        }
+    }
+    if ($state -ne 'Missing' -and (Test-Path -LiteralPath $Destination)) {
+        # Overwrite, or refresh an untouched stale copy. A link is removed
+        # as a link: what it points at stays.
+        $item = Get-Item -LiteralPath $Destination -Force
+        if ($item.LinkType -or -not $item.PSIsContainer) { $item.Delete() }
+        else { Remove-Item -LiteralPath $Destination -Recurse -Force }
+        if ($state -eq 'Foreign') { Write-Ok ('deleted {0}' -f $pretty) }
+    }
+    $parent = Split-Path -Parent $Destination
+    if ($parent -and -not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+
+    if ($Directory) {
+        $type = 'SymbolicLink'
+        if ($script:OnWindows) { $type = 'Junction' }
+        New-Item -ItemType $type -Path $Destination -Target $Source -ErrorAction Stop | Out-Null
+        Write-Ok ('linked {0} to {1}' -f $pretty, $Source)
+        return $true
+    }
+    try {
+        New-Item -ItemType SymbolicLink -Path $Destination -Target $Source -ErrorAction Stop | Out-Null
+        $CopyRecord.Remove($Destination)
+        Write-Ok ('linked {0}' -f $pretty)
+    }
+    catch {
+        Copy-Item -LiteralPath $Source -Destination $Destination -Force
+        $CopyRecord[$Destination] = (Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash
+        Write-Ok ('copied to {0} (turn on Developer Mode to get links instead)' -f $pretty)
+    }
+    $true
+}
+
+function Test-SpartaBlock {
+    param([Parameter(Mandatory)][string]$Path)
+    (Test-Path -LiteralPath $Path -PathType Leaf) -and [bool](Select-String -LiteralPath $Path -SimpleMatch -Pattern '# >>> sparta >>>' -Quiet)
+}
+
+# Append a block between "# >>> sparta >>>" markers, once. Re-runs see the
+# marker and skip; deleting the block undoes it.
+function Add-SpartaBlock {
+    param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$Body)
+    $pretty = Format-HomePath -Path $Path
+    if (Test-SpartaBlock -Path $Path) {
+        Write-Skip ('{0} already loads sparta. Skipped.' -f $pretty)
+        return
+    }
+    $folder = Split-Path -Parent $Path
+    if ($folder -and -not (Test-Path -LiteralPath $folder)) { New-Item -ItemType Directory -Path $folder -Force | Out-Null }
+    $nl = [Environment]::NewLine
+    $block = $nl + '# >>> sparta >>> (added by bootstrap.ps1; delete this block to undo)' + $nl + $Body + $nl + '# <<< sparta <<<' + $nl
+    [IO.File]::AppendAllText($Path, $block)
+    Write-Ok ('{0} now loads sparta' -f $pretty)
+}
+
+# include.path values as written ("~/.config/...") or as some shells expand
+# them ("C:\Users\you/.config/..."), in one comparable form.
+function ConvertTo-GitIncludeKey {
+    param([Parameter(Mandatory)][string]$Path)
+    $p = $Path.Trim()
+    if ($HOME -and $p.StartsWith($HOME, [StringComparison]::OrdinalIgnoreCase)) { $p = '~' + $p.Substring($HOME.Length) }
+    $p = $p.Replace('\', '/')
+    if ($script:OnWindows) { $p = $p.ToLowerInvariant() }
+    $p
+}
+
+function Test-GitInclude {
+    param([Parameter(Mandatory)][string]$Wanted, [string[]]$Include)
+    $key = ConvertTo-GitIncludeKey -Path $Wanted
+    foreach ($i in $Include) {
+        if ($i -and (ConvertTo-GitIncludeKey -Path $i) -ceq $key) { return $true }
+    }
+    $false
+}
+
+# git config, through small functions the tests can stand in for. Values go
+# in "quotes": unquoted, PowerShell on Mac and Linux would expand a ~ itself.
+function Get-GitInclude {
+    & git config --global --get-all include.path 2> $null
+}
+
+function Add-GitInclude {
+    param([Parameter(Mandatory)][string]$Path)
+    & git config --global --add include.path "$Path"
+}
+
+function Read-GitSetting {
+    param([Parameter(Mandatory)][string]$Key)
+    [string](& git config --global $Key 2> $null)
+}
+
+function Write-GitSetting {
+    param([Parameter(Mandatory)][string]$Key, [Parameter(Mandatory)][string]$Value)
+    & git config --global $Key "$Value"
+}
+
+# Point ~/.gitconfig at sparta's git settings (plus the Windows ones) and ask
+# for a commit name and email if none are set. Your ~/.gitconfig stays yours.
+function Install-GitConfig {
+    if (-not (Test-CommandOnPath -Name 'git')) {
+        Write-Warn 'git not found. Skipping git settings.'
+        return
+    }
+    $includes = @(Get-GitInclude)
+    $main = $script:GitIncludes[0]
+    $windows = $script:GitIncludes[1]
+    if (Test-GitInclude -Wanted $main -Include $includes) {
+        Write-Skip "git already includes sparta's settings. Skipped."
+    }
+    elseif (Test-CommandOnPath -Name 'delta') {
+        Add-GitInclude -Path $main
+        Write-Ok "git now includes sparta's settings (delta, difftastic, aliases)"
+    }
+    else {
+        # sparta's gitconfig pages through delta; without it git shows nothing.
+        Write-Warn "delta isn't installed yet, so git settings were skipped. Re-run bootstrap.ps1."
+    }
+    if (Test-GitInclude -Wanted $windows -Include $includes) {
+        Write-Skip "git already includes sparta's Windows settings. Skipped."
+    }
+    else {
+        Add-GitInclude -Path $windows
+        Write-Ok "git now includes sparta's Windows settings (no CRLF conversion, long paths)"
+    }
+    foreach ($key in 'user.name', 'user.email') {
+        if (Read-GitSetting -Key $key) {
+            Write-Skip ('git {0} is set. Skipped.' -f $key)
+            continue
+        }
+        $answer = [string](Read-Answer -Prompt ('  [?] git {0} for your commits (empty to skip)' -f $key))
+        if ($answer.Trim()) { Write-GitSetting -Key $key -Value $answer.Trim() }
+    }
+}
+
+# API keys live in ~\.secrets: made once from the template, readable only by
+# you, never overwritten and never part of this repo.
+function Install-SecretsFile {
+    param([Parameter(Mandatory)][string]$Template, [string]$Path = (Join-SpartaPath $HOME '.secrets'))
+    if (Test-Path -LiteralPath $Path) {
+        Write-Skip '~\.secrets exists. Skipped.'
+        return
+    }
+    Copy-Item -LiteralPath $Template -Destination $Path
+    Protect-PrivateFile -Path $Path
+    Write-Ok '~\.secrets created (only you can read it; add your keys there)'
+}
+
+# Only you can read or change the file: the Windows version of `install -m
+# 600`. Drops inherited access and gives your account (by SID) full control.
+function Protect-PrivateFile {
+    param([Parameter(Mandatory)][string]$Path)
+    if ($script:OnWindows) {
+        $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+        & icacls.exe $Path /inheritance:r /grant:r ('*{0}:(F)' -f $sid) *> $null
+        if ($LASTEXITCODE -ne 0) { throw ('icacls could not make {0} private' -f $Path) }
+    }
+    else {
+        & chmod 600 $Path
+    }
+}
+
+function Test-PrivateFile {
+    param([Parameter(Mandatory)][string]$Path)
+    if (-not $script:OnWindows) { return ((Get-Item -LiteralPath $Path -Force).UnixMode -eq '-rw-------') }
+    $acl = Get-Acl -LiteralPath $Path
+    if (-not $acl.AreAccessRulesProtected) { return $false }
+    $me = [Security.Principal.WindowsIdentity]::GetCurrent().User
+    foreach ($rule in $acl.Access) {
+        $sid = $rule.IdentityReference.Translate([Security.Principal.SecurityIdentifier])
+        if ([string]$rule.AccessControlType -eq 'Allow' -and $sid -ne $me) { return $false }
+    }
+    $true
+}
+
+###############################################################################
+# Windows settings
+###############################################################################
+
+# Settings bootstrap.ps1 offers to turn on. Each is asked once, and skipped
+# when it is on already.
+function Get-WindowsSetting {
+    @(
+        [pscustomobject]@{ Name = 'clipboard history (Win+V, in place of Maccy)'; Key = 'HKCU:\Software\Microsoft\Clipboard'; Value = 'EnableClipboardHistory'; Admin = $false },
+        [pscustomobject]@{ Name = 'Developer Mode (lets sparta make links instead of copies)'; Key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'; Value = 'AllowDevelopmentWithoutDevLicense'; Admin = $true },
+        [pscustomobject]@{ Name = 'long paths (deep node_modules folders stop failing)'; Key = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'; Value = 'LongPathsEnabled'; Admin = $true }
+    )
+}
+
+function Test-RegistryFlag {
+    param([Parameter(Mandatory)][string]$Key, [Parameter(Mandatory)][string]$Value)
+    if (-not $script:OnWindows) { return $false }
+    $item = Get-ItemProperty -LiteralPath $Key -Name $Value -ErrorAction SilentlyContinue
+    ($null -ne $item) -and ($item.$Value -eq 1)
+}
+
+# Set a DWORD to 1. Under HKLM that needs admin: only this one reg.exe
+# command is elevated, and Windows asks first.
+function Enable-RegistryFlag {
+    param([Parameter(Mandatory)][string]$Key, [Parameter(Mandatory)][string]$Value, [switch]$Admin)
+    if (-not $Admin -or (Test-Elevated)) {
+        # Only create a missing key: New-Item -Force on an existing key empties it.
+        if (-not (Test-Path -LiteralPath $Key)) { New-Item -Path $Key -Force | Out-Null }
+        Set-ItemProperty -LiteralPath $Key -Name $Value -Value 1 -Type DWord
+        return
+    }
+    $regKey = $Key -replace '^HKLM:\\', 'HKLM\'
+    $reg = Start-Process -FilePath 'reg.exe' -ArgumentList ('add "{0}" /v {1} /t REG_DWORD /d 1 /f' -f $regKey, $Value) -Verb RunAs -Wait -PassThru -WindowStyle Hidden
+    if ($reg.ExitCode -ne 0) { throw ('reg.exe exited with {0}' -f $reg.ExitCode) }
+}
+
+function Install-WindowsSetting {
+    foreach ($s in Get-WindowsSetting) {
+        if (Test-RegistryFlag -Key $s.Key -Value $s.Value) {
+            Write-Skip ('{0} is on. Skipped.' -f $s.Name)
+            continue
+        }
+        $question = 'Turn on {0}?' -f $s.Name
+        if ($s.Admin) { $question += ' Windows asks for admin rights.' }
+        if (-not (Read-YesNo -Question $question -Default 'Y')) {
+            Write-Skip ('{0} left off.' -f $s.Name)
+            continue
+        }
+        try {
+            Enable-RegistryFlag -Key $s.Key -Value $s.Value -Admin:$s.Admin
+            Write-Ok ('{0} is on' -f $s.Name)
+        }
+        catch {
+            $hint = ''
+            if ($s.Admin) { $hint = ' It needs admin rights: the prompt was declined, or this account cannot approve it.' }
+            Write-Warn ('{0} skipped: {1}.{2}' -f $s.Name, $_.Exception.Message.TrimEnd('.'), $hint)
+        }
+    }
+}
+
+###############################################################################
 # Verify (read-only): .\bootstrap.ps1 -Check
 ###############################################################################
 # Each Test-*List prints what is missing and returns $true if nothing is.
@@ -809,6 +1245,93 @@ function Test-ModuleList {
     $missing -eq 0
 }
 
+# One file bootstrap.ps1 links. Fine if linked, an up-to-date copy, or your
+# own file (you chose to keep it). Missing, or a stale copy, counts.
+function Test-ManagedFile {
+    param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Destination, [hashtable]$CopyRecord = @{})
+    $pretty = Format-HomePath -Path $Destination
+    switch (Get-LinkState -Source $Source -Destination $Destination -CopyRecord $CopyRecord) {
+        'Linked' { Write-Ok $pretty; return $true }
+        'Copy' { Write-Ok ('{0} (a copy, up to date)' -f $pretty); return $true }
+        'StaleCopy' { Write-Warn ('{0} is an old copy: re-run bootstrap.ps1 to refresh it' -f $pretty); return $false }
+        'Foreign' { Write-Muted ("[-] {0} is your own file, not sparta's. Kept." -f $pretty); return $true }
+    }
+    Write-Warn ('missing: {0}' -f $pretty)
+    $false
+}
+
+function Test-ConfigList {
+    param([Parameter(Mandatory)][string]$SwagDir)
+    Write-Step 'Shell, git and tool configs...'
+    $ok = $true
+    $record = Read-CopyRecord
+    $ok = (Test-ManagedFile -Source $SwagDir -Destination (Get-SpartaHome)) -and $ok
+
+    $profilePath = $PROFILE.CurrentUserAllHosts
+    if ($profilePath -and (Test-SpartaBlock -Path $profilePath)) {
+        Write-Ok ('{0} loads sparta' -f (Format-HomePath -Path $profilePath))
+    }
+    else {
+        Write-Warn ("{0} doesn't load sparta yet" -f (Format-HomePath -Path ([string]$profilePath)))
+        $ok = $false
+    }
+
+    if (Test-CommandOnPath -Name 'git') {
+        $includes = @(Get-GitInclude)
+        foreach ($include in $script:GitIncludes) {
+            if (Test-GitInclude -Wanted $include -Include $includes) { Write-Ok ('git includes {0}' -f $include) }
+            else {
+                Write-Warn ("git doesn't include {0} yet" -f $include)
+                $ok = $false
+            }
+        }
+    }
+    else {
+        Write-Warn 'git not found'
+        $ok = $false
+    }
+
+    $secrets = Join-SpartaPath $HOME '.secrets'
+    if (-not (Test-Path -LiteralPath $secrets -PathType Leaf)) {
+        Write-Warn ('missing: {0}' -f (Format-HomePath -Path $secrets))
+        $ok = $false
+    }
+    elseif (Test-PrivateFile -Path $secrets) {
+        Write-Ok ('{0} (only you can read it)' -f (Format-HomePath -Path $secrets))
+    }
+    else {
+        Write-Warn ('{0} is readable by other accounts. bootstrap.ps1 never changes an existing one; see the README.' -f (Format-HomePath -Path $secrets))
+    }
+
+    foreach ($link in Get-SpartaLink) {
+        $ok = (Test-ManagedFile -Source $link.Source -Destination $link.Destination -CopyRecord $record) -and $ok
+    }
+    $ok
+}
+
+function Test-ScriptSyntax {
+    param([Parameter(Mandatory)][string]$Path)
+    $errors = $null
+    $null = [System.Management.Automation.Language.Parser]::ParseFile($Path, [ref]$null, [ref]$errors)
+    foreach ($e in $errors) {
+        Write-Fail ('{0}, line {1}: {2}' -f (Split-Path -Leaf $Path), $e.Extent.StartLineNumber, $e.Message)
+    }
+    @($errors).Count -eq 0
+}
+
+# Shown, not counted: bootstrap.ps1 asks before it changes them.
+function Show-WindowsSettingState {
+    Write-Step 'Windows settings (shown, not counted: bootstrap.ps1 asks first)...'
+    if (-not $script:OnWindows) {
+        Write-Muted '[-] Not Windows: skipped.'
+        return
+    }
+    foreach ($s in Get-WindowsSetting) {
+        if (Test-RegistryFlag -Key $s.Key -Value $s.Value) { Write-Ok ('{0} is on' -f $s.Name) }
+        else { Write-Muted ('[-] {0} is off' -f $s.Name) }
+    }
+}
+
 # Everything bootstrap.ps1 sets up, without changing anything. Prints what is
 # missing and returns $true only if nothing is.
 function Invoke-SpartaCheck {
@@ -820,9 +1343,14 @@ function Invoke-SpartaCheck {
         (Test-ScoopList -SwagDir $SwagDir),
         (Test-NpmList -SwagDir $SwagDir),
         (Test-UvList -SwagDir $SwagDir),
-        (Test-ModuleList -SwagDir $SwagDir)
+        (Test-ModuleList -SwagDir $SwagDir),
+        (Test-ConfigList -SwagDir $SwagDir)
     )
-    -not ($results -contains $false)
+    Write-Step 'PowerShell profile syntax...'
+    $syntax = Test-ScriptSyntax -Path (Join-SpartaPath $SwagDir 'dotfiles' 'profile.ps1')
+    if ($syntax) { Write-Ok 'profile.ps1 parses cleanly' }
+    Show-WindowsSettingState
+    $syntax -and -not ($results -contains $false)
 }
 
 ###############################################################################

@@ -1,5 +1,6 @@
-# sparta: global git ignore. slay links it to ~/.config/git/ignore, which git
-# reads in every repo. Files no repo should ever commit by accident.
+# sparta: global git ignore. slay (bootstrap.ps1 on Windows) links it to
+# ~/.config/git/ignore, which git reads in every repo. Files no repo should
+# ever commit by accident.
 
 # macOS
 .DS_Store

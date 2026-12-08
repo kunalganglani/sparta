@@ -1,9 +1,11 @@
-# Atuin shell history. slay links this to ~/.config/atuin/config.toml.
+# Atuin shell history. slay (bootstrap.ps1 on Windows) links this to
+# ~/.config/atuin/config.toml.
 # Docs: https://docs.atuin.sh/configuration/config/
 #
-# History stays on this Mac. Sync starts only if you run `atuin register`
+# History stays on this computer. Sync starts only if you run `atuin register`
 # or `atuin login` yourself. Ctrl-R opens the search; the up arrow keeps
-# normal shell history (shellrc.zsh starts atuin with --disable-up-arrow).
+# normal shell history (shellrc.zsh and profile.ps1 start atuin with
+# --disable-up-arrow).
 
 # Don't save commands that contain known token formats (AWS, GitHub, Slack
 # and more). On by default; pinned here so it stays on.
