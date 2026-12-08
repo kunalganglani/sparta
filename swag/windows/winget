@@ -1,0 +1,53 @@
+# winget apps for Windows, one per line: Id or Id::Name. The Name is how the
+# app shows up in Settings > Apps; bootstrap.ps1 skips an app winget already
+# knows, or one with that name, however it was installed. Blank lines and
+# "# ..." comments are skipped. Find ids with: winget search <name>
+#
+# Each line says which Mac item it stands in for ("mac: cask/figma"), so
+# tests/parity.Tests.ps1 fails when a Mac list gains an item that has no
+# Windows decision yet. bootstrap.ps1 tries a per-user install first (fewer
+# admin prompts), then the machine-wide one.
+
+# --- Windows itself
+Microsoft.PowerShell::PowerShell 7           # windows only: PowerShell 7, the shell sparta's profile runs in
+Git.Git::Git                                 # mac: brew/git, brew/git-lfs (Git for Windows comes with Git LFS and Git Bash)
+Microsoft.PowerToys::PowerToys               # mac: cask/rectangle (FancyZones; also Awake, Text Extractor and a launcher)
+
+# --- Apps (swag/casks)
+AgileBits.1Password::1Password               # mac: cask/1password
+AnyDesk.AnyDesk::AnyDesk                     # mac: cask/anydesk
+DBeaver.DBeaver.Community::DBeaver           # mac: cask/dbeaver-community
+Docker.DockerDesktop::Docker Desktop         # mac: cask/docker-desktop (needs WSL2 and an admin prompt)
+Discord.Discord::Discord                     # mac: cask/discord
+Mozilla.Firefox::Firefox                     # mac: cask/firefox
+Figma.Figma::Figma                           # mac: cask/figma
+GitHub.GitHubDesktop::GitHub Desktop         # mac: cask/github
+Google.Chrome::Google Chrome                 # mac: cask/google-chrome
+Loom.Loom::Loom                              # mac: cask/loom
+TheDocumentFoundation.LibreOffice::LibreOffice  # mac: cask/libreoffice
+Microsoft.Office::Microsoft 365              # mac: cask/microsoft-excel, cask/microsoft-word (Microsoft 365 Apps: Word, Excel and OneNote; needs admin)
+Microsoft.Teams::Microsoft Teams             # mac: cask/microsoft-teams
+Notion.Notion::Notion                        # mac: cask/notion
+OBSProject.OBSStudio::OBS Studio             # mac: cask/obs
+Postman.Postman::Postman                     # mac: cask/postman
+Spotify.Spotify::Spotify                     # mac: cask/spotify (its installer refuses to run from an admin shell)
+TeamViewer.TeamViewer::TeamViewer            # mac: cask/teamviewer
+TorProject.TorBrowser::Tor Browser           # mac: cask/tor-browser
+VideoLAN.VLC::VLC                            # mac: cask/vlc
+Microsoft.VisualStudioCode::Microsoft Visual Studio Code  # mac: cask/visual-studio-code
+Cisco.Webex::Webex                           # mac: cask/webex
+Zoom.Zoom::Zoom                              # mac: cask/zoom
+
+# --- Dev tools
+Anthropic.Claude::Claude                     # mac: cask/claude
+Google.Antigravity::Antigravity              # mac: cask/antigravity (Google Antigravity: agent-first IDE)
+Espanso.Espanso::Espanso                     # mac: cask/espanso (config in swag/config/espanso)
+HTTPToolKit.HTTPToolKit::HTTP Toolkit        # mac: cask/http-toolkit
+ElementLabs.LMStudio::LM Studio              # mac: cask/lm-studio
+ShareX.ShareX::ShareX                        # mac: cask/shottr (screenshots with annotation and OCR)
+Ollama.Ollama::Ollama                        # mac: brew/ollama (the tray app, which starts at login)
+
+# --- Mac App Store apps (swag/apps)
+SlackTechnologies.Slack::Slack               # mac: app/618783545 (Slack)
+Klocman.BulkCrapUninstaller::BCUninstaller   # mac: app/1013897218 (AppCleaner: Bulk Crap Uninstaller finds leftovers too)
+M2Team.NanaZip::NanaZip                      # mac: app/425424353 (The Unarchiver: 7-Zip with a Windows 11 menu)

@@ -1,0 +1,8 @@
+# scoop buckets, one per line: name, or name::git URL for a bucket scoop
+# doesn't know by name. "main" is always there. Blank lines and "# ..."
+# comments are skipped.
+
+extras
+java
+nerd-fonts
+dagu::https://github.com/dagucloud/scoop-bucket   # Dagu's own bucket, published by its releases

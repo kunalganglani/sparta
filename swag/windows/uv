@@ -1,0 +1,8 @@
+# Python CLI tools for Windows, installed with `uv tool install`, one per line.
+# bootstrap.ps1 installs the shared swag/pipx the same way. These come from
+# Homebrew on the Mac. Blank lines and "# ..." comments are skipped.
+
+pgcli            # mac: brew/pgcli (brings its own Postgres driver; no libpq needed)
+visidata         # mac: brew/visidata (vd)
+llm              # mac: brew/llm
+git-filter-repo  # mac: brew/git-filter-repo

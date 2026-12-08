@@ -1,0 +1,18 @@
+# Mac items with nothing to install on Windows, one per line as kind/name
+# (brew/..., cask/..., app/<App Store id>), each with the reason as its
+# comment. tests/parity.Tests.ps1 needs every item in swag/brews, swag/casks
+# and swag/apps to be either here or tagged ("mac: ...") on a line in another
+# swag/windows list.
+
+# --- Built into Windows
+brew/mas         # built in: winget's msstore source installs Store apps (see swag/windows/msstore)
+cask/maccy       # built in: clipboard history on Win+V (bootstrap.ps1 offers to turn it on)
+cask/rocket      # built in: the emoji panel on Win+. (Win+period)
+cask/openmtp     # built in: File Explorer opens Android phones over MTP
+brew/fping       # built in: Test-Connection -TargetName host1, host2 in PowerShell 7; fping itself in WSL
+
+# --- No Windows version
+brew/tmux        # none native: Windows Terminal panes and tabs; tmux itself in WSL
+cask/utm         # Mac only: Hyper-V (Windows Pro, admin to turn on) or WSL for Linux; add Oracle.VirtualBox to swag/windows/winget if you need it
+cask/orbstack    # Mac only: Docker Desktop (in swag/windows/winget) is the container engine on Windows
+app/409203825    # Numbers has no Windows app: use Excel or LibreOffice Calc, and open .numbers files at icloud.com
