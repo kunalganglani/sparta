@@ -1,0 +1,16 @@
+# Atuin shell history. slay links this to ~/.config/atuin/config.toml.
+# Docs: https://docs.atuin.sh/configuration/config/
+#
+# History stays on this Mac. Sync starts only if you run `atuin register`
+# or `atuin login` yourself. Ctrl-R opens the search; the up arrow keeps
+# normal shell history (shellrc.zsh starts atuin with --disable-up-arrow).
+
+# Don't save commands that contain known token formats (AWS, GitHub, Slack
+# and more). On by default; pinned here so it stays on.
+secrets_filter = true
+
+# Also don't save lines that export a secret-looking variable, whatever the
+# value looks like, e.g. `export SOME_API_KEY=...`.
+history_filter = [
+  '(?i)^\s*export\s+\w*(token|secret|passw(or)?d|api_?key|_pat\b)\w*=',
+]

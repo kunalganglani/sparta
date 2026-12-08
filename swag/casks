@@ -1,32 +1,19 @@
+# Homebrew casks (apps), one per line: token or token::App Name.
+# The App Name is the .app in /Applications; slay skips apps already there,
+# however they were installed. Blank lines and "# …" comments are skipped.
+
 1password
 anydesk
-aerial
-avast-security
-alfred
-brave-browser::Brave Browser
-betterzip
-blisk
-charles
-caffeine
-chromium
-dash
 dbeaver-community::DBeaver
-docker
+docker-desktop::Docker
 discord
 maccy
 firefox
 figma
 github
-githubpulse
 google-chrome::Google Chrome
-google-drive
-google-trends
-grammarly-desktop
-grammarly
-imageoptim
 loom
 libreoffice
-mongodb-compass::MongoDb Compass
 microsoft-excel
 microsoft-teams
 microsoft-word
@@ -34,22 +21,27 @@ notion
 openmtp
 obs
 postman
-proxyman
-pomotroid
 rocket
 rectangle
-sketch
-stretchly
-skype
 spotify
 teamviewer
 tor-browser
 utm
-vagrant
 vlc
 visual-studio-code::Visual Studio Code
-vmware-fusion
 whatsapp
 webex
-webex-meetings
 zoom
+
+# --- Dev tools
+android-platform-tools   # adb, fastboot
+azure-cli
+claude::Claude
+antigravity::Antigravity   # Google Antigravity: agent-first IDE
+espanso::Espanso         # text expander (config in swag/config/espanso)
+gcloud-cli               # Google Cloud SDK
+http-toolkit::HTTP Toolkit
+lm-studio::LM Studio
+1password-cli            # op: load API keys from 1Password into commands
+orbstack::OrbStack       # lighter Docker Desktop alternative (both can stay installed)
+shottr::Shottr           # screenshots with annotation and OCR

@@ -1,0 +1,5 @@
+# Python CLI tools installed with pipx, one per line (pipx comes from swag/brews).
+# Blank lines and "# …" comments are skipped.
+datasette       # browse and publish SQLite databases
+sqlite-utils    # build and query SQLite from the command line
+sherlock-project  # sherlock: find a username across social sites

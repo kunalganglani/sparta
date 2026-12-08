@@ -1,0 +1,13 @@
+"$schema" = "https://starship.rs/config-schema.json"
+
+# Starship prompt. slay links this to ~/.config/starship.toml.
+# Starship's defaults are good; this file only changes what matters.
+# Docs: https://starship.rs/config/
+
+# Give slow commands (big git repos, version checks) up to 1s before giving up.
+command_timeout = 1000
+
+# The gcloud module prints your signed-in Google account (an email address)
+# in every prompt, which ends up in screenshots and screen shares.
+[gcloud]
+disabled = true

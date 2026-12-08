@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# twirl is sourced by slay and ~/.hot-sauce, which use its colour variables.
+# shellcheck disable=SC2034
 
 ###############################################################################
 # VARIABLES
@@ -15,8 +17,8 @@ green="\e[32m"
 yellow="\e[33m"
 tag_green="\e[30;42m"
 tag_blue="\e[30;46m"
-bold=$(tput bold)
-normal=$(tput sgr0)
+bold=$(tput bold 2> /dev/null || true)
+normal=$(tput sgr0 2> /dev/null || true)
 underline="\e[37;4m"
 indent="   "
 
@@ -24,6 +26,19 @@ indent="   "
 cwd="$(cd "$(dirname "$0")" && pwd)"
 
 DOTFILES_ROOT=$HOME/.dotfiles
+
+# slay links ~/.config/sparta to this repo's swag folder. Shell rc files, git
+# and tool configs point at that stable path, so moving the repo only needs a
+# re-run of slay.
+SPARTA_HOME="$HOME/.config/sparta"
+ESPANSO_DIR="$HOME/Library/Application Support/espanso"
+
+# Node version nvm installs and sets as default when there is no default yet.
+NODE_VERSION="${NODE_VERSION:-20}"
+
+# Packages that failed to install. slay lists them at the end instead of
+# stopping halfway, so one bad package doesn't block the rest.
+FAILED=()
 
 ###############################################################################
 # Utility Functions
@@ -133,16 +148,17 @@ _set_trap() {
 _link_file() {
   local src=$1 dst=$2
 
-  local overwrite= backup= skip=
-  local action=
+  local overwrite='' backup='' skip=''
+  local action=''
 
-  if [ -f "$dst" -o -d "$dst" -o -L "$dst" ]
+  if [ -f "$dst" ] || [ -d "$dst" ] || [ -L "$dst" ]
   then
 
     if [ "$overwrite_all" == "false" ] && [ "$backup_all" == "false" ] && [ "$skip_all" == "false" ]
     then
 
-      local currentSrc="$(readlink $dst)"
+      local currentSrc
+      currentSrc="$(readlink "$dst" || true)"   # empty for a plain file
 
       if [ "$currentSrc" == "$src" ]
       then
@@ -153,7 +169,7 @@ _link_file() {
 
         printf "\r   ${yellow}!${reset} File already exists: $dst ($(basename "$src")), what do you want to do?
      [s]kip, [S]kip all, [o]verwrite, [O]verwrite all, [b]ackup, [B]ackup all? "
-        read -n 1 action
+        read -r -n 1 action < /dev/tty
 
         case "$action" in
           o )
@@ -326,11 +342,12 @@ get_os_version() {
 }
 
 check_internet_connection() {
-    if [ ping -q -w1 -c1 google.com &>/dev/null ]; then
-        print_error "Please check your internet connection";
-        exit 0
-    else
+    # HTTPS rather than ping: some networks and VPNs drop ICMP.
+    if curl -fsS --max-time 10 -o /dev/null https://github.com 2> /dev/null; then
         print_success "Internet connection";
+    else
+        print_error "Please check your internet connection";
+        exit 1
     fi
 }
 
@@ -359,7 +376,7 @@ execute() {
     # Execute commands in background
 
     eval "$CMDS" \
-        &> /dev/null \
+        > /dev/null \
         2> "$TMP_FILE" &
 
     cmdsPID=$!
@@ -414,11 +431,11 @@ mkd() {
 symlink_dotfiles() {
   local overwrite_all=false backup_all=false skip_all=false
 
-  for src in $(find -H "$DOTFILES_ROOT" -maxdepth 2 -name '*.symlink' -not -path '*.git*')
+  while IFS= read -r src
   do
     dst="$HOME/.$(basename "${src%.*}")"
     _link_file "$src" "$dst"
-  done
+  done < <(find -H "$DOTFILES_ROOT" -maxdepth 2 -name '*.symlink' -not -path '*.git*')
 }
 
 ###############################################################################
@@ -528,12 +545,11 @@ ssh_key_setup() {
     fi
 }
 
+# True if the Mac App Store CLI is installed. `mas account` no longer works on
+# recent macOS, so sign-in can't be checked up front; a failed install is
+# reported at the end instead.
 mas_setup() {
-    if mas account > /dev/null; then
-        return 0
-    else
-        return 1
-    fi
+    command -v mas > /dev/null 2>&1
 }
 
 gem_install_or_update() {
@@ -545,51 +561,447 @@ gem_install_or_update() {
     fi
 }
 
+###############################################################################
+# Swag lists
+###############################################################################
+
+# Print a swag list one entry per line, without blank lines or comments
+# (whole-line or trailing "# …"), so the lists can be grouped and annotated.
+swag_list() {
+    local line
+    [ -f "$1" ] || return 0
+    while IFS= read -r line || [ -n "$line" ]; do
+        line="${line%%#*}"
+        line="${line#"${line%%[![:space:]]*}"}"
+        line="${line%"${line##*[![:space:]]}"}"
+        if [ -n "$line" ]; then
+            printf '%s\n' "$line"
+        fi
+    done < "$1"
+}
+
+# Remember a package that failed, so slay can list it at the end instead of
+# stopping halfway through the run.
+install_failed() {
+    print_in_red "${bold}𝘅 failed${normal}\n"
+    FAILED+=("$1")
+}
+
+###############################################################################
+# Homebrew
+###############################################################################
+
+# Put Homebrew on PATH for this script (Apple Silicon or Intel).
+load_brew() {
+    local b
+    for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+        if [ -x "$b" ]; then
+            eval "$("$b" shellenv)"
+            return 0
+        fi
+    done
+    command -v brew > /dev/null 2>&1
+}
+
+# Read installed formulae and casks once; `brew list` is slow per package.
+load_brew_lists() {
+    _FORMULAE="$(brew list --formula -1 2> /dev/null || true)"
+    _CASKS="$(brew list --cask -1 2> /dev/null || true)"
+}
+
+# Exact match on the formula name ("owner/tap/formula" -> "formula").
+# The old substring grep took `git` as installed whenever `lazygit` was.
+formula_installed() {
+    grep -qxF -- "${1##*/}" <<< "${_FORMULAE:-}"
+}
+
+cask_installed() {
+    grep -qxF -- "$1" <<< "${_CASKS:-}"
+}
+
+# True if the app is already in an Applications folder, whoever installed it.
+# Takes the cask token and the app name from "token::App Name" in swag/casks.
+app_in_applications() {
+    local key="$1" app="${2:-$1}"
+    if [ -d "/Applications/$app.app" ] || [ -d "$HOME/Applications/$app.app" ]; then
+        return 0
+    fi
+    # Loose, case-insensitive match on either name, as before.
+    # shellcheck disable=SC2010
+    ls /Applications 2> /dev/null | grep -qiF -e "$key" -e "$app"
+}
+
 install_brews() {
-    if test ! $(brew list | grep $brew); then
-        echo_install "Installing $brew"
-		brew install $brew >/dev/null
-		print_in_green "${bold}✓ installed!${normal}\n"
-	else
-		print_success_muted "$brew already installed. Skipped."
+    if formula_installed "$1"; then
+        print_success_muted "$1 already installed. Skipped."
+    else
+        echo_install "Installing $1"
+        if brew install "$1" < /dev/null > /dev/null; then
+            print_in_green "${bold}✓ installed!${normal}\n"
+        else
+            install_failed "brew $1"
+        fi
     fi
 }
 
 install_application_via_brew() {
-    if [[ ! $(brew list --cask | grep $1) ]]; then
-        if [[ ! $(ls /Applications | grep -i $1) ]]; then
-            if [[ ! $(ls /Applications | grep -i $2) ]]; then
-                echo_install "Installing $1"
-                brew install --cask $1 --appdir=/Applications >/dev/null
-                print_in_green "${bold}✓ installed!${normal}\n"
-            fi
-        else
-        	print_success_muted "$1 already installed in Apps folder. Skipped."
-        fi
+    local key="$1" app="${2:-$1}"
+    if cask_installed "$key"; then
+        print_success_muted "$key already installed. Skipped."
+    elif app_in_applications "$key" "$app"; then
+        print_success_muted "$app already in Applications folder. Skipped."
     else
-    	print_success_muted "$1 already installed. Skipped."
+        echo_install "Installing $key"
+        if brew install --cask "$key" --appdir=/Applications < /dev/null > /dev/null; then
+            print_in_green "${bold}✓ installed!${normal}\n"
+        else
+            install_failed "cask $key"
+        fi
     fi
 }
 
 install_application_via_app_store() {
-	if ! mas list | grep $1 &> /dev/null; then
-		echo_install "Installing $2"
-		mas install $1 >/dev/null
-		print_in_green "${bold}✓ installed!${normal}\n"
-	else
-		print_success_muted "$2 already installed. Skipped."
-	fi
+    if mas list 2> /dev/null | awk '{print $1}' | grep -qxF -- "$1"; then
+        print_success_muted "$2 already installed. Skipped."
+    else
+        echo_install "Installing $2"
+        if mas install "$1" < /dev/null > /dev/null; then
+            print_in_green "${bold}✓ installed!${normal}\n"
+        else
+            install_failed "App Store $2 (sign in to the App Store, then re-run)"
+        fi
+    fi
+}
+
+###############################################################################
+# Node (nvm), npm and pipx
+###############################################################################
+
+# Load nvm into this script. nvm isn't written for `set -e`, so it is switched
+# off while nvm loads. Returns 1 if nvm isn't installed.
+load_nvm() {
+    local nvm_sh="${HOMEBREW_PREFIX:-/opt/homebrew}/opt/nvm/nvm.sh" had_e=''
+    export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+    [ -s "$nvm_sh" ] || nvm_sh="$NVM_DIR/nvm.sh"
+    if [ ! -s "$nvm_sh" ] || [ ! -d "$NVM_DIR" ]; then
+        return 1
+    fi
+    case $- in *e*) had_e=1; set +e ;; esac
+    # shellcheck source=/dev/null
+    . "$nvm_sh" --no-use
+    nvm use default --silent > /dev/null 2>&1
+    if [ -n "$had_e" ]; then set -e; fi
+    return 0
+}
+
+# Install $NODE_VERSION with nvm and make it the default, unless a default
+# already exists. Never changes a default you picked yourself.
+setup_node() {
+    if ! load_nvm; then
+        print_warning "nvm not found (it comes from swag/brews). Skipping Node."
+        return 0
+    fi
+    if [ -s "$NVM_DIR/alias/default" ]; then
+        print_success_muted "nvm default is Node $(cat "$NVM_DIR/alias/default"). Skipped."
+        return 0
+    fi
+    step "Installing Node $NODE_VERSION with nvm…"
+    set +e
+    nvm install "$NODE_VERSION" && nvm alias default "$NODE_VERSION" && nvm use default > /dev/null
+    local status=$?
+    set -e
+    if [ "$status" -eq 0 ]; then
+        print_success "Node $(node -v) is the nvm default"
+    else
+        install_failed "node $NODE_VERSION (nvm)"
+    fi
 }
 
 install_npm_packages() {
-    echo "Installing start for npm"
-	if [[ $(cli_is_installed $2) == 0 ]]; then
-		echo_install "Installing $1"
-		sudo npm install -g $1
-		print_in_green "${bold}✓ installed!${normal}\n"
-	else
-		print_success_muted "$1 already installed. Skipped."
-	fi
+    if command -v "$2" > /dev/null 2>&1; then
+        print_success_muted "$1 already installed. Skipped."
+    else
+        echo_install "Installing $1"
+        # No sudo: with nvm, global packages live in your home folder.
+        if npm install -g "$1" < /dev/null > /dev/null; then
+            print_in_green "${bold}✓ installed!${normal}\n"
+        else
+            install_failed "npm $1"
+        fi
+    fi
+}
+
+install_pipx_packages() {
+    if pipx list --short 2> /dev/null | awk '{print $1}' | grep -qxF -- "$1"; then
+        print_success_muted "$1 already installed. Skipped."
+    else
+        echo_install "Installing $1"
+        if pipx install "$1" < /dev/null > /dev/null; then
+            print_in_green "${bold}✓ installed!${normal}\n"
+        else
+            install_failed "pipx $1"
+        fi
+    fi
+}
+
+###############################################################################
+# Shell, git and tool configs
+###############################################################################
+
+# Files slay links into place: "path inside swag|where it goes".
+# Links point through ~/.config/sparta, so they survive moving the repo.
+SPARTA_LINKS=(
+    "dotfiles/gitignore|$HOME/.config/git/ignore"
+    "config/starship.toml|$HOME/.config/starship.toml"
+    "config/atuin/config.toml|$HOME/.config/atuin/config.toml"
+    "config/espanso/config/default.yml|$ESPANSO_DIR/config/default.yml"
+    "config/espanso/match/base.yml|$ESPANSO_DIR/match/base.yml"
+)
+
+# git reads `~` in include.path itself, so it stays literal here.
+# shellcheck disable=SC2088
+SPARTA_GITCONFIG='~/.config/sparta/dotfiles/gitconfig'
+
+# "~/…" instead of "/Users/you/…" for messages.
+_pretty_path() {
+    case "$1" in
+        "$HOME"/*) printf '%s' "~${1#"$HOME"}" ;;
+        *) printf '%s' "$1" ;;
+    esac
+}
+
+# Link pairs of SRC DST. If DST already exists and isn't the same link, asks
+# whether to skip, overwrite or back it up (see _link_file).
+link_configs() {
+    # Read by _link_file.
+    # shellcheck disable=SC2034
+    local overwrite_all=false backup_all=false skip_all=false
+    while [ $# -ge 2 ]; do
+        mkdir -p "$(dirname "$2")"
+        _link_file "$1" "$2"
+        shift 2
+    done
+    printf '\n'
+}
+
+# Append a block to a file once, between "# >>> sparta >>>" markers.
+# Re-runs see the marker and skip; deleting the block undoes it.
+add_sparta_block() {
+    local file="$1" body="$2"
+    touch "$file"
+    if grep -qF '# >>> sparta >>>' "$file"; then
+        print_success_muted "$(_pretty_path "$file") already loads sparta. Skipped."
+    else
+        printf '\n# >>> sparta >>> (added by slay; delete this block to undo)\n%s\n# <<< sparta <<<\n' "$body" >> "$file"
+        print_success "$(_pretty_path "$file") now loads sparta"
+    fi
+}
+
+# Messages show paths as "~/…" on purpose.
+# shellcheck disable=SC2088
+setup_shell() {
+    local brew_bin
+    brew_bin="$(command -v brew || true)"
+
+    # Login shells: Homebrew on PATH, as Homebrew's installer asks you to do.
+    touch "$HOME/.zprofile"
+    if grep -qF 'brew shellenv' "$HOME/.zprofile"; then
+        print_success_muted "~/.zprofile already loads Homebrew. Skipped."
+    elif [ -n "$brew_bin" ]; then
+        printf '\neval "$(%s shellenv)"\n' "$brew_bin" >> "$HOME/.zprofile"
+        print_success "~/.zprofile now loads Homebrew"
+    fi
+
+    add_sparta_block "$HOME/.zshrc" \
+'if [ -f "$HOME/.config/sparta/dotfiles/shellrc.zsh" ]; then . "$HOME/.config/sparta/dotfiles/shellrc.zsh"; fi'
+    add_sparta_block "$HOME/.bashrc" \
+'if [ -f "$HOME/.config/sparta/dotfiles/shellrc.bash" ]; then . "$HOME/.config/sparta/dotfiles/shellrc.bash"; fi'
+
+    # bash login shells read ~/.bash_profile, not ~/.bashrc.
+    touch "$HOME/.bash_profile"
+    if grep -qF '.bashrc' "$HOME/.bash_profile"; then
+        print_success_muted "~/.bash_profile already loads ~/.bashrc. Skipped."
+    else
+        printf '\n# Login shells read this file; keep everything in ~/.bashrc.\n[ -f ~/.bashrc ] && . ~/.bashrc\n' >> "$HOME/.bash_profile"
+        print_success "~/.bash_profile now loads ~/.bashrc"
+    fi
+
+    # API keys live in ~/.secrets: made once from the template, readable
+    # only by you, never overwritten and never part of this repo.
+    if [ -f "$HOME/.secrets" ]; then
+        print_success_muted "~/.secrets exists. Skipped."
+    else
+        install -m 600 "$cwd/swag/dotfiles/secrets.example" "$HOME/.secrets"
+        print_success "~/.secrets created (private, add your keys there)"
+    fi
+}
+
+# Point ~/.gitconfig at sparta's git settings and ask for a commit name and
+# email if none are set. Your own ~/.gitconfig stays yours.
+setup_git() {
+    local key answer
+    if git config --global --get-all include.path 2> /dev/null | grep -qxF -- "$SPARTA_GITCONFIG"; then
+        print_success_muted "git already includes sparta's settings. Skipped."
+    elif command -v delta > /dev/null 2>&1; then
+        git config --global --add include.path "$SPARTA_GITCONFIG"
+        print_success "git now includes sparta's settings (delta, difftastic, aliases)"
+    else
+        # sparta's gitconfig pages through delta; without it git shows nothing.
+        print_warning "delta isn't installed yet, so git settings were skipped. Re-run slay."
+    fi
+
+    for key in user.name user.email; do
+        if [ -n "$(git config --global "$key" || true)" ]; then
+            print_success_muted "git $key is set. Skipped."
+        else
+            printf "  [?] git %s for your commits (empty to skip): " "$key"
+            read -r answer < /dev/tty
+            if [ -n "$answer" ]; then
+                git config --global "$key" "$answer"
+            fi
+        fi
+    done
+}
+
+setup_tool_configs() {
+    local pair args=()
+    for pair in "${SPARTA_LINKS[@]}"; do
+        args+=("$SPARTA_HOME/${pair%%|*}" "${pair#*|}")
+    done
+    link_configs "${args[@]}"
+}
+
+###############################################################################
+# Verify (read-only): ./slay --check
+###############################################################################
+
+# One link slay manages. Fine if it points at sparta, or if it is your own
+# file (you chose to keep it). Returns 1 only if it is missing.
+_check_link() {
+    local src="$1" dst="$2"
+    if [ "$(readlink "$dst" 2> /dev/null || true)" = "$src" ]; then
+        print_success "$(_pretty_path "$dst")"
+    elif [ -e "$dst" ]; then
+        print_muted "[-] $(_pretty_path "$dst") is your own file, not sparta's. Kept."
+    else
+        print_warning "missing: $(_pretty_path "$dst")"
+        return 1
+    fi
+}
+
+# Check everything slay sets up without changing anything. Prints what is
+# missing and returns 1 if anything is.
+# shellcheck disable=SC2088
+verify_setup() {
+    local missing=0 n line key app brewfile ids pair
+
+    load_brew
+    load_brew_lists
+
+    step "Homebrew formulae (brew bundle check)…"
+    brewfile="$(mktemp -t sparta-brewfile)"
+    while IFS= read -r line; do
+        printf 'brew "%s"\n' "$line"
+    done < <(swag_list "$cwd/swag/brews") > "$brewfile"
+    if HOMEBREW_NO_AUTO_UPDATE=1 brew bundle check --no-upgrade --verbose --file="$brewfile"; then
+        print_success "Everything in swag/brews is installed"
+    else
+        print_warning "Formulae above are missing"
+        missing=1
+    fi
+    rm -f "$brewfile"
+
+    step "Apps (swag/casks)…"
+    n=0
+    while IFS= read -r line; do
+        key="${line%%::*}"; app="${line##*::}"
+        if ! cask_installed "$key" && ! app_in_applications "$key" "$app"; then
+            print_warning "missing: $key"
+            n=$((n + 1))
+        fi
+    done < <(swag_list "$cwd/swag/casks")
+    if [ "$n" -eq 0 ]; then print_success "Every app in swag/casks is installed"; else missing=1; fi
+
+    step "Mac App Store apps (swag/apps)…"
+    if mas_setup; then
+        n=0
+        ids="$(mas list 2> /dev/null | awk '{print $1}')"
+        while IFS= read -r line; do
+            if ! grep -qxF -- "${line%%::*}" <<< "$ids"; then
+                print_warning "missing: ${line##*::}"
+                n=$((n + 1))
+            fi
+        done < <(swag_list "$cwd/swag/apps")
+        if [ "$n" -eq 0 ]; then print_success "Every app in swag/apps is installed"; else missing=1; fi
+    else
+        print_muted "[-] mas isn't installed, so App Store apps weren't checked."
+    fi
+
+    step "Global npm packages (swag/npm)…"
+    if load_nvm || command -v npm > /dev/null 2>&1; then
+        n=0
+        while IFS= read -r line; do
+            if ! command -v "${line##*::}" > /dev/null 2>&1; then
+                print_warning "missing: ${line%%::*}"
+                n=$((n + 1))
+            fi
+        done < <(swag_list "$cwd/swag/npm")
+        if [ "$n" -eq 0 ]; then print_success "Every package in swag/npm is installed"; else missing=1; fi
+    else
+        print_warning "npm not found: nvm has no Node yet"
+        missing=1
+    fi
+
+    step "pipx tools (swag/pipx)…"
+    if command -v pipx > /dev/null 2>&1; then
+        n=0
+        ids="$(pipx list --short 2> /dev/null | awk '{print $1}')"
+        while IFS= read -r line; do
+            if ! grep -qxF -- "$line" <<< "$ids"; then
+                print_warning "missing: $line"
+                n=$((n + 1))
+            fi
+        done < <(swag_list "$cwd/swag/pipx")
+        if [ "$n" -eq 0 ]; then print_success "Every tool in swag/pipx is installed"; else missing=1; fi
+    else
+        print_warning "pipx not found"
+        missing=1
+    fi
+
+    step "Shell, git and tool configs…"
+    _check_link "$cwd/swag" "$SPARTA_HOME" || missing=1
+    for line in "$HOME/.zshrc" "$HOME/.bashrc"; do
+        if grep -qF '# >>> sparta >>>' "$line" 2> /dev/null; then
+            print_success "$(_pretty_path "$line") loads sparta"
+        else
+            print_warning "$(_pretty_path "$line") doesn't load sparta yet"
+            missing=1
+        fi
+    done
+    if grep -qF '.bashrc' "$HOME/.bash_profile" 2> /dev/null; then
+        print_success "~/.bash_profile loads ~/.bashrc"
+    else
+        print_warning "~/.bash_profile doesn't load ~/.bashrc"
+        missing=1
+    fi
+    if git config --global --get-all include.path 2> /dev/null | grep -qxF -- "$SPARTA_GITCONFIG"; then
+        print_success "git includes sparta's settings"
+    else
+        print_warning "git doesn't include sparta's settings yet"
+        missing=1
+    fi
+    for pair in "${SPARTA_LINKS[@]}"; do
+        _check_link "$SPARTA_HOME/${pair%%|*}" "${pair#*|}" || missing=1
+    done
+
+    step "Shell file syntax…"
+    if zsh -n "$cwd/swag/dotfiles/shellrc.zsh" && bash -n "$cwd/swag/dotfiles/shellrc.bash"; then
+        print_success "shellrc.zsh and shellrc.bash parse cleanly"
+    else
+        missing=1
+    fi
+
+    return "$missing"
 }
 
 # The releases are returned in the format
@@ -633,7 +1045,7 @@ announce() {
 }
 
 step() {
-    printf "\n   ${dot}${underline}$@${reset}\n"
+    printf "\n   ${dot}${underline}%s${reset}\n" "$*"
 }
 
 label_blue() {

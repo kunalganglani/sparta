@@ -1,0 +1,37 @@
+# espanso snippets for every app. slay links this to
+# ~/Library/Application Support/espanso/match/base.yml
+# Docs: https://espanso.org/docs/matches/basics/
+#
+# Personal snippets (addresses, phone numbers, sign-offs) go in
+# match/personal.yml on your Mac. That file is not part of this repo.
+
+matches:
+  # Today's date, e.g. 12/07/2026
+  - trigger: ":date"
+    replace: "{{mydate}}"
+    vars:
+      - name: mydate
+        type: date
+        params:
+          format: "%m/%d/%Y"
+
+  # Today's date, e.g. 2026-12-07
+  - trigger: ":isodate"
+    replace: "{{mydate}}"
+    vars:
+      - name: mydate
+        type: date
+        params:
+          format: "%Y-%m-%d"
+
+  # Current time, e.g. 14:05
+  - trigger: ":time"
+    replace: "{{mytime}}"
+    vars:
+      - name: mytime
+        type: date
+        params:
+          format: "%H:%M"
+
+  - trigger: ":shrug"
+    replace: "¯\\_(ツ)_/¯"

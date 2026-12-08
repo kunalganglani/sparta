@@ -1,0 +1,45 @@
+# sparta: git settings. slay adds this file to ~/.gitconfig with
+#   git config --global --add include.path ~/.config/sparta/dotfiles/gitconfig
+# so your name, email and anything else personal stay in ~/.gitconfig.
+# Settings in ~/.gitconfig after the include line win over these.
+
+[core]
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true          # n / N jump between files in a diff
+[merge]
+	conflictStyle = zdiff3   # show the common ancestor inside conflicts
+[diff]
+	colorMoved = default
+
+[pull]
+	rebase = true
+[fetch]
+	prune = true             # forget remote branches that were deleted
+[push]
+	autoSetupRemote = true   # first `git push` on a new branch just works
+[init]
+	defaultBranch = main
+
+# difftastic for diffs by syntax: `git dft`, or `git dlog` for log -p.
+[difftool]
+	prompt = false
+[difftool "difftastic"]
+	cmd = difft \"$LOCAL\" \"$REMOTE\"
+[pager]
+	difftool = true
+
+[alias]
+	st = status -sb
+	last = log -1 --stat
+	graph = log --graph --oneline --decorate -20
+	unstage = restore --staged
+	amend = commit --amend --no-edit
+	dft = difftool --tool=difftastic
+	dlog = -c diff.external=difft log -p --ext-diff
+	# Turn on a repo's committed hooks (e.g. commitlint in .githooks/). Once per clone.
+	enable-hooks = config core.hooksPath .githooks
+	# List local branches whose remote branch is gone (e.g. after a squash merge).
+	gone = "!git fetch --prune --quiet && git for-each-ref --format='%(refname:short) %(upstream:track)' refs/heads | awk '$2 == \"[gone]\" { print $1 }'"
