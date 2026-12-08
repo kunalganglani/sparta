@@ -5,6 +5,11 @@
 .DS_Store
 ._*
 
+# Windows
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
 # Local secrets. For the rare repo that really commits one: git add -f
 .env
 .env.local

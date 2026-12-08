@@ -1,0 +1,7 @@
+# Check files out exactly as committed, on every OS. Git for Windows turns on
+# core.autocrlf by default, which would give slay, twirl and the shell files
+# CRLF line endings and break them in Git Bash or WSL. PowerShell reads LF
+# files fine, so the .ps1 files stay LF too (and they cope with CRLF lists).
+* text=auto eol=lf
+
+*.gif binary
