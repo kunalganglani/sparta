@@ -1076,7 +1076,7 @@ function Test-PrivateFile {
 # when it is on already.
 function Get-WindowsSetting {
     @(
-        [pscustomobject]@{ Name = 'clipboard history (Win+V, in place of Maccy)'; Key = 'HKCU:\Software\Microsoft\Clipboard'; Value = 'EnableClipboardHistory'; Admin = $false },
+        [pscustomobject]@{ Name = 'clipboard history (Win+V, next to Ditto)'; Key = 'HKCU:\Software\Microsoft\Clipboard'; Value = 'EnableClipboardHistory'; Admin = $false },
         [pscustomobject]@{ Name = 'Developer Mode (lets sparta make links instead of copies)'; Key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'; Value = 'AllowDevelopmentWithoutDevLicense'; Admin = $true },
         [pscustomobject]@{ Name = 'long paths (deep node_modules folders stop failing)'; Key = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'; Value = 'LongPathsEnabled'; Admin = $true }
     )
