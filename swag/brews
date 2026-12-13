@@ -63,6 +63,10 @@ k9s             # Kubernetes in the terminal
 kubernetes-cli  # kubectl: k9s needs it to reach a cluster
 lazydocker      # Docker in the terminal
 tfenv           # Terraform versions (Terraform isn't in homebrew-core any more)
+cloud-sql-proxy # connect to Cloud SQL databases from your machine
+stripe/stripe-cli/stripe  # Stripe CLI: webhooks to localhost, test events
+supabase/tap/supabase     # Supabase CLI: local stack, migrations, type generation
+temporal        # Temporal CLI and a local dev server
 
 # --- System, files and media
 btop            # top, but readable
@@ -80,5 +84,6 @@ watch           # re-run a command every few seconds
 
 # --- AI and local services
 dagu            # local job scheduler with a web UI
+openclaw/tap/gogcli       # Google CLI for Gmail, Calendar, Drive, Docs and Sheets
 llm             # LLMs from the command line
 ollama          # run models locally

@@ -6,3 +6,4 @@ extras
 java
 nerd-fonts
 dagu::https://github.com/dagucloud/scoop-bucket   # Dagu's own bucket, published by its releases
+stripe::https://github.com/stripe/scoop-stripe-cli.git   # Stripe CLI's own bucket

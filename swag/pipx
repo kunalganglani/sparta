@@ -3,3 +3,7 @@
 datasette       # browse and publish SQLite databases
 sqlite-utils    # build and query SQLite from the command line
 sherlock-project  # sherlock: find a username across social sites
+agent-reach     # let agents read social sites and the web
+code-review-graph  # code knowledge graph for reviews
+yt-dlp          # download video and audio from YouTube and other sites
+organize-tool   # organize: rules that sort and rename files

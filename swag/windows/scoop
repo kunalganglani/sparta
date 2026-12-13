@@ -65,6 +65,10 @@ main/k9s                      # mac: brew/k9s
 main/kubectl                  # mac: brew/kubernetes-cli
 main/lazydocker               # mac: brew/lazydocker
 main/tenv                     # mac: brew/tfenv (Terraform and OpenTofu versions; tfenv is bash only)
+main/cloud-sql-proxy          # mac: brew/cloud-sql-proxy
+stripe/stripe                 # mac: brew/stripe/stripe-cli/stripe (Stripe's own bucket)
+main/supabase                 # mac: brew/supabase/tap/supabase
+main/temporal-cli::temporal   # mac: brew/temporal
 main/adb                      # mac: cask/android-platform-tools (adb, fastboot)
 
 # --- System, files and media
@@ -83,3 +87,7 @@ extras/ditto                  # mac: cask/maccy (clipboard manager, Ctrl+` opens
 
 # --- AI and local services
 dagu/dagu                     # mac: brew/dagu (start it at login with Task Scheduler)
+main/gogcli::gog              # mac: brew/openclaw/tap/gogcli
+
+# --- Apps winget doesn't carry
+extras/rustdesk               # mac: cask/rustdesk (winget removed it after malware scanners flagged the installer)

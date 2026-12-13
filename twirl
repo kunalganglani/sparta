@@ -745,6 +745,149 @@ install_pipx_packages() {
 }
 
 ###############################################################################
+# Editor extensions, agent skills, Claude Code plugins and private extras
+###############################################################################
+
+# Editors whose extensions slay installs: "file in swag/editors|App name,…".
+# Each editor's CLI comes from inside its app: the `code` on PATH may belong
+# to another editor (Cursor's installer takes it over).
+SPARTA_EDITORS=(
+    "vscode|Visual Studio Code"
+    "cursor|Cursor,Grok Build"
+    "antigravity-ide|Antigravity IDE"
+)
+
+# Your private add-on repo (personal skills and so on). Defaults to
+# <your GitHub login>/sparta-private; set SPARTA_PRIVATE_REPO to use another.
+SPARTA_PRIVATE_DIR="$HOME/.config/sparta-private"
+
+# Print the CLI inside the first of these apps that is installed.
+editor_cli() {
+    local IFS=, app base f
+    for app in $1; do
+        for base in /Applications "$HOME/Applications"; do
+            for f in "$base/$app.app/Contents/Resources/app/bin/"*; do
+                case "${f##*/}" in *tunnel*) continue ;; esac
+                if [ -f "$f" ] && [ -x "$f" ]; then
+                    printf '%s\n' "$f"
+                    return 0
+                fi
+            done
+        done
+    done
+    return 1
+}
+
+# Installed extension ids, lowercase (editors print some with capitals).
+editor_extensions() {
+    "$1" --list-extensions 2> /dev/null | tr '[:upper:]' '[:lower:]' | grep -E '^[a-z0-9-]+\.[a-z0-9._-]+$' || true
+}
+
+install_editor_extensions() {
+    local name="$1" apps="$2" file="$cwd/swag/editors/$1" cli installed id
+    [ -f "$file" ] || return 0
+    if ! cli="$(editor_cli "$apps")"; then
+        print_warning "${apps%%,*} isn't installed. Skipping its extensions."
+        return 0
+    fi
+    installed="$(editor_extensions "$cli")"
+    while IFS= read -r id <&3; do
+        if grep -qxF -- "$(printf '%s' "$id" | tr '[:upper:]' '[:lower:]')" <<< "$installed"; then
+            print_success_muted "$id already in ${apps%%,*}. Skipped."
+        else
+            echo_install "Installing $id in ${apps%%,*}"
+            if "$cli" --install-extension "$id" < /dev/null > /dev/null 2>&1; then
+                print_in_green "${bold}✓ installed!${normal}\n"
+            else
+                install_failed "${apps%%,*} extension $id"
+            fi
+        fi
+    done 3< <(swag_list "$file")
+}
+
+# The skills CLI records each repo it installed from in this lock file.
+skill_repo_installed() {
+    grep -qF -- "\"source\": \"$1\"" "$HOME/.agents/.skill-lock.json" 2> /dev/null
+}
+
+install_skills() {
+    if skill_repo_installed "$1"; then
+        print_success_muted "$1 skills already installed. Skipped (update with: npx skills update -g)."
+    else
+        echo_install "Installing skills from $1"
+        if npx -y skills add "$1" --global --agent claude-code antigravity --skill '*' --yes < /dev/null > /dev/null 2>&1; then
+            print_in_green "${bold}✓ installed!${normal}\n"
+        else
+            install_failed "skills $1"
+        fi
+    fi
+}
+
+# Last word of each "❯ name" line in `claude plugin list` / `marketplace list`.
+_claude_names() {
+    claude plugin "$@" 2> /dev/null | awk '/❯/ {print $NF}'
+}
+
+install_claude_plugin() {
+    local repo="${1%%::*}" plugin="${1##*::}"
+    if grep -qxF -- "$plugin" <<< "${_CLAUDE_PLUGINS:-}"; then
+        print_success_muted "$plugin already installed. Skipped."
+        return 0
+    fi
+    echo_install "Installing $plugin"
+    if ! grep -qxF -- "${plugin##*@}" <<< "${_CLAUDE_MARKETS:-}"; then
+        if claude plugin marketplace add "$repo" < /dev/null > /dev/null 2>&1; then
+            _CLAUDE_MARKETS="$(_claude_names marketplace list)"
+        else
+            install_failed "Claude plugin marketplace $repo"
+            return 0
+        fi
+    fi
+    if claude plugin install "$plugin" < /dev/null > /dev/null 2>&1; then
+        print_in_green "${bold}✓ installed!${normal}\n"
+    else
+        install_failed "Claude plugin $plugin"
+    fi
+}
+
+# The repo slay looks for: $SPARTA_PRIVATE_REPO, else <gh login>/sparta-private.
+private_repo_name() {
+    if [ -n "${SPARTA_PRIVATE_REPO:-}" ]; then
+        printf '%s\n' "$SPARTA_PRIVATE_REPO"
+        return 0
+    fi
+    command -v gh > /dev/null 2>&1 || return 1
+    local login
+    login="$(gh api user --jq .login 2> /dev/null)" || return 1
+    [ -n "$login" ] && printf '%s/sparta-private\n' "$login"
+}
+
+# Clone (or update) your private add-on repo and run its ./install. Skips
+# quietly when there isn't one or you can't reach it, so sparta stays usable
+# by anyone.
+setup_private_extras() {
+    local repo
+    if [ -d "$SPARTA_PRIVATE_DIR/.git" ]; then
+        step "Updating $(_pretty_path "$SPARTA_PRIVATE_DIR")…"
+        git -C "$SPARTA_PRIVATE_DIR" pull --ff-only --quiet || print_warning "Couldn't update it (local changes?). Using it as it is."
+    elif repo="$(private_repo_name)" && gh repo view "$repo" > /dev/null 2>&1; then
+        step "Cloning $repo…"
+        if ! gh repo clone "$repo" "$SPARTA_PRIVATE_DIR" -- --quiet; then
+            install_failed "private extras $repo"
+            return 0
+        fi
+    else
+        print_success_muted "No private extras repo (sign in with gh, then create <you>/sparta-private). Skipped."
+        return 0
+    fi
+    if [ -x "$SPARTA_PRIVATE_DIR/install" ]; then
+        "$SPARTA_PRIVATE_DIR/install" || install_failed "private extras ./install"
+    else
+        print_warning "$(_pretty_path "$SPARTA_PRIVATE_DIR") has no executable ./install. Nothing run."
+    fi
+}
+
+###############################################################################
 # Shell, git and tool configs
 ###############################################################################
 
@@ -966,6 +1109,58 @@ verify_setup() {
     else
         print_warning "pipx not found"
         missing=1
+    fi
+
+    step "Editor extensions (swag/editors)…"
+    for pair in "${SPARTA_EDITORS[@]}"; do
+        key="${pair%%|*}"; app="${pair#*|}"
+        [ -f "$cwd/swag/editors/$key" ] || continue
+        if ! line="$(editor_cli "$app")"; then
+            print_muted "[-] ${app%%,*} isn't installed, so its extensions weren't checked."
+            continue
+        fi
+        ids="$(editor_extensions "$line")"
+        n=0
+        while IFS= read -r line; do
+            if ! grep -qxF -- "$(printf '%s' "$line" | tr '[:upper:]' '[:lower:]')" <<< "$ids"; then
+                print_warning "missing in ${app%%,*}: $line"
+                n=$((n + 1))
+            fi
+        done < <(swag_list "$cwd/swag/editors/$key")
+        if [ "$n" -eq 0 ]; then print_success "Every ${app%%,*} extension is installed"; else missing=1; fi
+    done
+
+    step "Agent skills (swag/skills)…"
+    n=0
+    while IFS= read -r line; do
+        if ! skill_repo_installed "$line"; then
+            print_warning "missing: skills from $line"
+            n=$((n + 1))
+        fi
+    done < <(swag_list "$cwd/swag/skills")
+    if [ "$n" -eq 0 ]; then print_success "Every repo in swag/skills is installed"; else missing=1; fi
+
+    step "Claude Code plugins (swag/claude-plugins)…"
+    if command -v claude > /dev/null 2>&1; then
+        n=0
+        ids="$(_claude_names list)"
+        while IFS= read -r line; do
+            if ! grep -qxF -- "${line##*::}" <<< "$ids"; then
+                print_warning "missing: ${line##*::}"
+                n=$((n + 1))
+            fi
+        done < <(swag_list "$cwd/swag/claude-plugins")
+        if [ "$n" -eq 0 ]; then print_success "Every plugin in swag/claude-plugins is installed"; else missing=1; fi
+    else
+        print_warning "claude not found"
+        missing=1
+    fi
+
+    step "Private extras…"
+    if [ -d "$SPARTA_PRIVATE_DIR/.git" ]; then
+        print_success "$(_pretty_path "$SPARTA_PRIVATE_DIR") is there"
+    else
+        print_muted "[-] No private extras repo cloned (optional)."
     fi
 
     step "Shell, git and tool configs…"
