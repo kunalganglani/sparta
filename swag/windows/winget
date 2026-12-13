@@ -16,6 +16,7 @@ Microsoft.PowerToys::PowerToys               # mac: cask/rectangle (FancyZones; 
 # --- Apps (swag/casks)
 AgileBits.1Password::1Password               # mac: cask/1password
 AnyDesk.AnyDesk::AnyDesk                     # mac: cask/anydesk
+TomWatson.BreakTimer::BreakTimer             # mac: cask/breaktimer
 DBeaver.DBeaver.Community::DBeaver           # mac: cask/dbeaver-community
 Docker.DockerDesktop::Docker Desktop         # mac: cask/docker-desktop (needs WSL2 and an admin prompt)
 Discord.Discord::Discord                     # mac: cask/discord
