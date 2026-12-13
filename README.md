@@ -147,6 +147,7 @@ Find App Store ids with `mas search <name>`.
 * [OneNote](https://www.onenote.com/) (App Store).
 * [Rectangle](https://rectangleapp.com/) for window management.
 * [Maccy](https://maccy.app/) clipboard history.
+* [BreakTimer](https://breaktimer.app/) for screen-break reminders.
 </details>
 
 <details>
@@ -310,7 +311,7 @@ The lists live in [`swag/windows`](swag/windows). Each line names the Mac item i
 | List | Installs with | Holds |
 | --- | --- | --- |
 | [`scoop`](swag/windows/scoop) | [scoop](https://scoop.sh/), no admin | the CLI tools from `swag/brews` (58) |
-| [`winget`](swag/windows/winget) | winget, per-user where the app allows it | the apps from `swag/casks` and `swag/apps`, plus PowerShell 7 and PowerToys (36) |
+| [`winget`](swag/windows/winget) | winget, per-user where the app allows it | the apps from `swag/casks` and `swag/apps`, plus PowerShell 7 and PowerToys (37) |
 | [`msstore`](swag/windows/msstore) | winget's Microsoft Store source | WhatsApp and OneNote |
 | [`uv`](swag/windows/uv) | `uv tool install` | Python tools that are brews on the Mac, next to the shared [`swag/pipx`](swag/pipx) |
 | [`psmodules`](swag/windows/psmodules) | PowerShell Gallery, for you only | PSFzf |
