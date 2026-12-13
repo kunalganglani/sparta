@@ -1,0 +1,28 @@
+# VS Code extensions, one id per line (publisher.name). slay installs the
+# missing ones with the editor's own CLI, found inside the app, not the
+# `code` on PATH (another editor may own it). Blank lines and "# ..." comments
+# are skipped. List yours with: <editor CLI> --list-extensions
+
+amazonwebservices.aws-toolkit-vscode
+anthropic.claude-code
+astro-build.astro-vscode
+continue.continue
+github.vscode-github-actions
+mechatroner.rainbow-csv
+ms-azuretools.vscode-containers
+ms-python.debugpy
+ms-python.python
+ms-python.vscode-pylance
+ms-python.vscode-python-envs
+ms-vscode-remote.remote-containers
+redhat.java
+redhat.vscode-yaml
+saoudrizwan.claude-dev
+tomoki1207.pdf
+vscjava.vscode-gradle
+vscjava.vscode-java-debug
+vscjava.vscode-java-dependency
+vscjava.vscode-java-pack
+vscjava.vscode-java-test
+vscjava.vscode-maven
+zaaack.markdown-editor

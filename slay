@@ -251,6 +251,46 @@ if [ -e "$cwd/swag/pipx" ]; then
 fi
 
 ###############################################################################
+# INSTALL: editor extensions (VS Code, Cursor, Antigravity IDE)
+###############################################################################
+chapter "Installing editor extensions…"
+for pair in "${SPARTA_EDITORS[@]}"; do
+	install_editor_extensions "${pair%%|*}" "${pair#*|}"
+done
+
+###############################################################################
+# INSTALL: agent skills (Claude Code and Antigravity)
+###############################################################################
+if [ -e "$cwd/swag/skills" ]; then
+	chapter "Installing agent skills…"
+
+	if command -v npx > /dev/null 2>&1; then
+		while IFS= read -r repo <&3; do
+			install_skills "$repo"
+		done 3< <(swag_list "$cwd/swag/skills")
+	else
+		print_warning "npx not found (no Node yet). Skipping."
+	fi
+fi
+
+###############################################################################
+# INSTALL: Claude Code plugins
+###############################################################################
+if [ -e "$cwd/swag/claude-plugins" ]; then
+	chapter "Installing Claude Code plugins…"
+
+	if command -v claude > /dev/null 2>&1; then
+		_CLAUDE_PLUGINS="$(_claude_names list)"
+		_CLAUDE_MARKETS="$(_claude_names marketplace list)"
+		while IFS= read -r line <&3; do
+			install_claude_plugin "$line"
+		done 3< <(swag_list "$cwd/swag/claude-plugins")
+	else
+		print_warning "claude not found (it comes from swag/casks). Skipping."
+	fi
+fi
+
+###############################################################################
 # CONFIGURE: shell, git and tool configs
 ###############################################################################
 chapter "Wiring up shell, git and tool configs…"
@@ -268,6 +308,12 @@ setup_git
 step "Tool configs (starship, atuin, espanso, git ignore)…"
 setup_tool_configs
 
+
+###############################################################################
+# OPTIONAL: Private extras (your own private repo, e.g. personal skills)
+###############################################################################
+chapter "Adding private extras…"
+setup_private_extras
 
 ###############################################################################
 # OPTIONAL: Customizations

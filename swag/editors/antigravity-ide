@@ -1,0 +1,25 @@
+# Antigravity IDE extensions, one id per line (publisher.name). slay installs the
+# missing ones with the editor's own CLI, found inside the app, not the
+# `code` on PATH (another editor may own it). Blank lines and "# ..." comments
+# are skipped. List yours with: <editor CLI> --list-extensions
+
+devsense.composer-php-vscode
+devsense.intelli-php-vscode
+devsense.phptools-vscode
+devsense.profiler-php-vscode
+golang.go
+llvm-vs-code-extensions.vscode-clangd
+meta.pyrefly
+ms-azuretools.vscode-containers
+ms-azuretools.vscode-docker
+ms-python.debugpy
+ms-python.python
+ms-python.vscode-python-envs
+redhat.java
+shopify.ruby-lsp
+vscjava.vscode-gradle
+vscjava.vscode-java-debug
+vscjava.vscode-java-dependency
+vscjava.vscode-java-pack
+vscjava.vscode-java-test
+vscjava.vscode-maven

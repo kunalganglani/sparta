@@ -8,3 +8,5 @@ spoof::spoof
 playwright::playwright
 @anthropic-ai/claude-code::claude
 firebase-tools::firebase
+@jackwener/opencli::opencli
+@higgsfield/cli::higgsfield

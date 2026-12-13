@@ -1,0 +1,11 @@
+# Cursor extensions, one id per line (publisher.name). slay installs the
+# missing ones with the editor's own CLI, found inside the app, not the
+# `code` on PATH (another editor may own it). Blank lines and "# ..." comments
+# are skipped. List yours with: <editor CLI> --list-extensions
+
+anysphere.remote-containers
+anysphere.remote-ssh
+eamodio.gitlens
+github.vscode-github-actions
+ms-azuretools.vscode-containers
+ms-azuretools.vscode-docker

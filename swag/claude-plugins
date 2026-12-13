@@ -1,0 +1,12 @@
+# Claude Code plugins, one per line: marketplace repo::plugin@marketplace.
+# slay adds the marketplace if Claude Code doesn't have it yet, then installs
+# the plugin for your user. Needs the claude CLI (swag/casks or swag/npm).
+# Blank lines and "# ..." comments are skipped. List yours with: claude plugin list
+
+anthropics/claude-plugins-official::superpowers@claude-plugins-official          # brainstorm, plan, test-first and debug workflows
+anthropics/claude-plugins-official::frontend-design@claude-plugins-official      # UI design guidance
+anthropics/claude-plugins-official::mattpocock-skills@claude-plugins-official    # TDD, code review, PR writing skills
+anthropics/claude-plugins-official::typescript-lsp@claude-plugins-official       # TypeScript language server
+anthropics/claude-plugins-official::pyright-lsp@claude-plugins-official          # Python language server
+AgriciDaniel/claude-seo::claude-seo@agricidaniel-claude-seo                      # SEO audits
+Egonex-AI/Understand-Anything::understand-anything@understand-anything           # codebase knowledge graphs

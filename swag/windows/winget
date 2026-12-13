@@ -11,7 +11,7 @@
 # --- Windows itself
 Microsoft.PowerShell::PowerShell 7           # windows only: PowerShell 7, the shell sparta's profile runs in
 Git.Git::Git                                 # mac: brew/git, brew/git-lfs (Git for Windows comes with Git LFS and Git Bash)
-Microsoft.PowerToys::PowerToys               # mac: cask/rectangle (FancyZones; also Awake, Text Extractor and a launcher)
+Microsoft.PowerToys::PowerToys               # mac: cask/rectangle, app/937984704 (FancyZones; Awake stands in for Amphetamine; also Text Extractor and a launcher)
 
 # --- Apps (swag/casks)
 AgileBits.1Password::1Password               # mac: cask/1password
@@ -23,6 +23,7 @@ Discord.Discord::Discord                     # mac: cask/discord
 Mozilla.Firefox::Firefox                     # mac: cask/firefox
 Figma.Figma::Figma                           # mac: cask/figma
 GitHub.GitHubDesktop::GitHub Desktop         # mac: cask/github
+Granola.Granola::Granola                     # mac: cask/granola
 Google.Chrome::Google Chrome                 # mac: cask/google-chrome
 Loom.Loom::Loom                              # mac: cask/loom
 TheDocumentFoundation.LibreOffice::LibreOffice  # mac: cask/libreoffice
@@ -33,7 +34,10 @@ OBSProject.OBSStudio::OBS Studio             # mac: cask/obs
 Postman.Postman::Postman                     # mac: cask/postman
 Spotify.Spotify::Spotify                     # mac: cask/spotify (its installer refuses to run from an admin shell)
 TeamViewer.TeamViewer::TeamViewer            # mac: cask/teamviewer
+Telegram.TelegramDesktop::Telegram Desktop   # mac: cask/telegram
+Tailscale.Tailscale::Tailscale               # mac: cask/tailscale-app
 TorProject.TorBrowser::Tor Browser           # mac: cask/tor-browser
+TradingView.TradingViewDesktop::TradingView  # mac: cask/tradingview
 VideoLAN.VLC::VLC                            # mac: cask/vlc
 Microsoft.VisualStudioCode::Microsoft Visual Studio Code  # mac: cask/visual-studio-code
 Cisco.Webex::Webex                           # mac: cask/webex
@@ -41,6 +45,8 @@ Zoom.Zoom::Zoom                              # mac: cask/zoom
 
 # --- Dev tools
 Anthropic.Claude::Claude                     # mac: cask/claude
+Anysphere.Cursor::Cursor                     # mac: cask/grok-build-app
+Google.AntigravityIDE::Antigravity IDE       # mac: cask/antigravity-ide
 Google.Antigravity::Antigravity              # mac: cask/antigravity (Google Antigravity: agent-first IDE)
 Espanso.Espanso::Espanso                     # mac: cask/espanso (config in swag/config/espanso)
 HTTPToolKit.HTTPToolKit::HTTP Toolkit        # mac: cask/http-toolkit
@@ -52,3 +58,4 @@ Ollama.Ollama::Ollama                        # mac: brew/ollama (the tray app, w
 SlackTechnologies.Slack::Slack               # mac: app/618783545 (Slack)
 Klocman.BulkCrapUninstaller::BCUninstaller   # mac: app/1013897218 (AppCleaner: Bulk Crap Uninstaller finds leftovers too)
 M2Team.NanaZip::NanaZip                      # mac: app/425424353 (The Unarchiver: 7-Zip with a Windows 11 menu)
+WireGuard.WireGuard::WireGuard               # mac: app/1451685025

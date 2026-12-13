@@ -147,6 +147,7 @@ Find App Store ids with `mas search <name>`.
 * [OneNote](https://www.onenote.com/) (App Store).
 * [Rectangle](https://rectangleapp.com/) for window management.
 * [Maccy](https://maccy.app/) clipboard history.
+* [Granola](https://www.granola.ai/) for AI meeting notes.
 * [BreakTimer](https://breaktimer.app/) for screen-break reminders.
 </details>
 
@@ -154,7 +155,9 @@ Find App Store ids with `mas search <name>`.
 <summary>Development</summary>
 
 * [Visual Studio Code](https://code.visualstudio.com/), [GitHub Desktop](https://desktop.github.com/), [Docker Desktop](https://www.docker.com/products/docker-desktop/) and [OrbStack](https://orbstack.dev/) (a lighter alternative), [DBeaver](https://dbeaver.io/) and [Postman](https://www.postman.com/)
-* [Claude](https://claude.ai/download) (app, plus Claude Code from npm), [Google Antigravity](https://antigravity.google/) and [LM Studio](https://lmstudio.ai/)
+* [Claude](https://claude.ai/download) (app, plus Claude Code from npm), [Google Antigravity](https://antigravity.google/) and its IDE, [Cursor](https://cursor.com/) and [LM Studio](https://lmstudio.ai/)
+* CLIs for [Supabase](https://supabase.com/docs/guides/local-development/cli/getting-started), [Stripe](https://docs.stripe.com/stripe-cli), [Temporal](https://docs.temporal.io/cli), the [Cloud SQL Auth Proxy](https://cloud.google.com/sql/docs/mysql/sql-proxy) and [gogcli](https://gogcli.sh/) (Gmail, Calendar, Drive)
+* [opencli](https://www.npmjs.com/package/@jackwener/opencli) and the [Higgsfield CLI](https://www.npmjs.com/package/@higgsfield/cli) (npm), plus [agent-reach](https://pypi.org/project/agent-reach/) and [code-review-graph](https://pypi.org/project/code-review-graph/) (pipx)
 * [HTTP Toolkit](https://httptoolkit.com/) to intercept and debug HTTP traffic
 * [espanso](https://espanso.org/) text expander
 * [1Password CLI](https://developer.1password.com/docs/cli/) (`op`) to load API keys from 1Password
@@ -171,14 +174,16 @@ Find App Store ids with `mas search <name>`.
 * [Loom](https://www.loom.com/) and [OBS](https://obsproject.com/) for screen recording.
 * [VLC](http://www.videolan.org/) for a better media player.
 * [Spotify](https://www.spotify.com/) for music.
+* [iMovie](https://www.apple.com/imovie/) (App Store) for video editing, and [yt-dlp](https://github.com/yt-dlp/yt-dlp) (pipx) to download video.
+* [TradingView](https://www.tradingview.com/desktop/) for charts.
 </details>
 
 <details>
 <summary>Communication</summary>
 
-* [Slack](https://slack.com/) (App Store), [Discord](https://discord.com/), [WhatsApp](https://www.whatsapp.com/download)
+* [Slack](https://slack.com/) (App Store), [Discord](https://discord.com/), [WhatsApp](https://www.whatsapp.com/download), [Telegram](https://telegram.org/)
 * [Zoom](https://zoom.us/), [Microsoft Teams](https://www.microsoft.com/microsoft-teams) and [Webex](https://www.webex.com/)
-* [AnyDesk](https://anydesk.com/) and [TeamViewer](https://www.teamviewer.com/) for remote support
+* [AnyDesk](https://anydesk.com/), [TeamViewer](https://www.teamviewer.com/) and [RustDesk](https://rustdesk.com/) (open source) for remote support, and [Windows App](https://apps.apple.com/app/windows-app/id1295203466) (App Store) for Windows PCs and Cloud PCs
 </details>
 
 <details>
@@ -187,6 +192,10 @@ Find App Store ids with `mas search <name>`.
 * [1Password](https://1password.com/) for password management.
 * [AppCleaner](https://freemacsoft.net/appcleaner/) and [The Unarchiver](https://theunarchiver.com/) (App Store).
 * [Rocket](http://matthewpalmer.net/rocket/) for Slack-like emojis.
+* [Tailscale](https://tailscale.com/) and [WireGuard](https://www.wireguard.com/) (App Store) for VPNs.
+* [Amphetamine](https://apps.apple.com/app/amphetamine/id937984704) (App Store) to keep the Mac awake from the menu bar.
+* [Sikarugir](https://github.com/Sikarugir-App/Sikarugir) to wrap Windows apps and games as Mac apps.
+* [organize](https://github.com/tfeldmann/organize) (pipx) to sort and rename files by rules.
 * `awake` (a shell function, not an app) keeps the Mac awake with the built-in `caffeinate`: `awake 3h`.
 </details>
 
@@ -199,6 +208,32 @@ Find App Store ids with `mas search <name>`.
 </details>
 
 <sub>See [`swag`](swag) for the full list of apps that will be installed. Adjust it to your personal taste.</sub>
+
+### Editor extensions, agent skills and Claude Code plugins
+
+* **Editor extensions** ([`swag/editors`](swag/editors)): one list each for VS Code, Cursor and Antigravity IDE. slay calls each editor's own CLI from inside its app, because the `code` on your PATH may belong to another editor (Cursor's installer takes it over). Make your own list with that CLI, e.g. `"/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" --list-extensions`.
+* **Agent skills** ([`swag/skills`](swag/skills)): GitHub repos of skills, installed for Claude Code and Antigravity with `npx skills add <repo> --global`. Update them later with `npx skills update -g`.
+* **Claude Code plugins** ([`swag/claude-plugins`](swag/claude-plugins)): `marketplace repo::plugin@marketplace`. slay adds the marketplace if needed, then installs the plugin.
+
+These steps are Mac only for now; bootstrap.ps1 doesn't run them yet.
+
+### 🔒 Private extras
+
+Some of your setup shouldn't be public: skills with personal details, private snippets, work configs. Keep them in a **private** repo named `sparta-private` on your GitHub account, with an executable `install` script at its root. When `gh` is signed in, slay clones it to `~/.config/sparta-private` (or pulls it if it's already there) and runs `./install`. Without one, the step skips. Set `SPARTA_PRIVATE_REPO=owner/name` to use a different repo.
+
+A minimal `install` that links skills into Claude Code:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+mkdir -p ~/.claude/skills
+for dir in "$here"/skills/*/; do
+  [ -e ~/.claude/skills/"$(basename "$dir")" ] || ln -s "${dir%/}" ~/.claude/skills/
+done
+```
+
+On a new Mac: `gh auth login`, then `./slay`.
 
 It should take less than 20 minutes to install (depends on your machine).
 
@@ -310,8 +345,8 @@ The lists live in [`swag/windows`](swag/windows). Each line names the Mac item i
 
 | List | Installs with | Holds |
 | --- | --- | --- |
-| [`scoop`](swag/windows/scoop) | [scoop](https://scoop.sh/), no admin | the CLI tools from `swag/brews` (58) |
-| [`winget`](swag/windows/winget) | winget, per-user where the app allows it | the apps from `swag/casks` and `swag/apps`, plus PowerShell 7 and PowerToys (37) |
+| [`scoop`](swag/windows/scoop) | [scoop](https://scoop.sh/), no admin | the CLI tools from `swag/brews` (63), plus RustDesk |
+| [`winget`](swag/windows/winget) | winget, per-user where the app allows it | the apps from `swag/casks` and `swag/apps`, plus PowerShell 7 and PowerToys (44) |
 | [`msstore`](swag/windows/msstore) | winget's Microsoft Store source | WhatsApp and OneNote |
 | [`uv`](swag/windows/uv) | `uv tool install` | Python tools that are brews on the Mac, next to the shared [`swag/pipx`](swag/pipx) |
 | [`psmodules`](swag/windows/psmodules) | PowerShell Gallery, for you only | PSFzf |
@@ -325,6 +360,9 @@ A few swaps worth knowing:
 | Rectangle | PowerToys FancyZones, plus Snap (built in) |
 | Maccy | Ditto (Ctrl+\`; turn on "Start Ditto on system startup" in its Options once), plus Win+V (built in) |
 | Shottr | ShareX |
+| Amphetamine | PowerToys Awake |
+| iMovie | Clipchamp (built in) |
+| RustDesk (cask) | RustDesk from scoop extras (winget dropped it) |
 | The Unarchiver | NanaZip |
 | AppCleaner | Bulk Crap Uninstaller |
 | nvm | fnm (reads `.nvmrc` and switches on `cd`) |

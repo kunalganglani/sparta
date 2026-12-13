@@ -12,6 +12,7 @@ maccy
 firefox
 figma
 github
+granola::Granola         # AI meeting notes
 google-chrome::Google Chrome
 loom
 libreoffice
@@ -25,8 +26,12 @@ postman
 rocket
 rectangle
 spotify
+rustdesk::RustDesk       # open-source remote desktop
 teamviewer
+telegram::Telegram
+tailscale-app::Tailscale
 tor-browser
+tradingview::TradingView
 utm
 vlc
 visual-studio-code::Visual Studio Code
@@ -38,6 +43,8 @@ zoom
 android-platform-tools   # adb, fastboot
 azure-cli
 claude::Claude
+grok-build-app::Cursor   # Cursor; Homebrew renamed its cask, and a fresh install lands as Grok Build.app
+antigravity-ide::Antigravity IDE
 antigravity::Antigravity   # Google Antigravity: agent-first IDE
 espanso::Espanso         # text expander (config in swag/config/espanso)
 gcloud-cli               # Google Cloud SDK
@@ -46,3 +53,4 @@ lm-studio::LM Studio
 1password-cli            # op: load API keys from 1Password into commands
 orbstack::OrbStack       # lighter Docker Desktop alternative (both can stay installed)
 shottr::Shottr           # screenshots with annotation and OCR
+sikarugir::Sikarugir Creator  # wrap Windows apps and games as Mac apps (replaces Whisky, now unmaintained)

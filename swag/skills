@@ -1,0 +1,11 @@
+# Agent skills, one GitHub repo (owner/repo) per line. slay installs every
+# skill in each repo for Claude Code and Antigravity with the skills CLI:
+#   npx skills add <repo> --global --agent claude-code --agent antigravity --skill '*' --yes
+# Blank lines and "# ..." comments are skipped. Browse more with: npx skills find
+#
+# Personal skills don't belong here: keep them in a private repo (see
+# "Private extras" in the README).
+
+heygen-com/hyperframes     # HyperFrames: make and edit videos from HTML
+mvschwarz/openrig          # OpenRig: run a team of coding agents
+RinDig/icm-architect       # turn a process or folder into an agent workspace
